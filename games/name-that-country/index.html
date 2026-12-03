@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Name That Country</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: party quiz show with an atlas's clarity.
+   IDEA: cut-out country silhouettes on a nautical chart; hints arrive like cards dealt on a timer.
+   PICTURE: the big paper shape with cast shadow on a gridded sea card; locator map and flag as revealed hint cards.
+   COLOUR and TYPE: ocean blue field, paper-white land, coral accent, mint for solved; Archivo 800 + Inter.
+   LAYOUT: tabs Practice / Multiplayer; MP room = shape + hints left, players + guess feed right; stacks on phones. */
+:root{color-scheme:light dark;
+ --sea:light-dark(#1b77a6,#0b2f42);--sea2:light-dark(#2287ba,#0f3a52);--grid:light-dark(rgba(255,255,255,.16),rgba(255,255,255,.08));
+ --paper:light-dark(#fffaf0,#eef2ee);--shadow:light-dark(#0e4a6b,#04141d);--ink:#0c2230;--on:#fff;--muted:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.7));
+ --coral:#ff6b4a;--ok:#3ddc97;--chip:light-dark(rgba(255,255,255,.15),rgba(255,255,255,.07));--line:rgba(255,255,255,.3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--on);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:1120px;margin:0 auto;padding:clamp(14px,3vw,28px) max(4vw,14px) 40px}
+.narrow{max-width:760px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h1{font:800 clamp(26px,5vw,40px)/1.05 Archivo,sans-serif;margin:0;letter-spacing:-.01em}
+h2{font:800 22px/1.1 Archivo,sans-serif;margin:0 0 10px}
+.tabs{display:flex;background:var(--chip);border-radius:12px;padding:4px;gap:4px}
+.tabs button{height:40px;background:transparent;font:700 15px Archivo,sans-serif;padding:0 16px}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink)}
+select,.field{font:500 16px Inter,sans-serif;color:var(--on);background:var(--chip);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;height:44px}
+select option{color:#111}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--chip);border-radius:12px;padding:8px 12px}
+.stat b{display:block;font:800 22px/1.1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.card{position:relative;aspect-ratio:1/1;max-height:58vh;width:100%;margin:0 auto;border-radius:20px;overflow:hidden;
+ background:radial-gradient(120% 90% at 30% 20%,var(--sea2),var(--sea) 70%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
+.card>svg{position:absolute;inset:0;width:100%;height:100%}
+.shp{transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .4s}
+.shp.in{transform:scale(.85);opacity:0}
+.shake{animation:sh .38s}
+@keyframes sh{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(3px)}}
+.answer{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:linear-gradient(transparent,rgba(0,0,0,.5));font:800 clamp(22px,4.5vw,32px)/1.1 Archivo,sans-serif;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.answer.on{opacity:1}
+.answer small{display:block;font:500 14px Inter,sans-serif;color:var(--muted);margin-top:4px}
+form{display:flex;gap:8px;margin-top:12px}
+input.g{flex:1;font:500 17px Inter,sans-serif;height:52px;border-radius:12px;border:2px solid transparent;padding:0 16px;background:var(--paper);color:var(--ink)}
+input.g:focus{outline:none;border-color:var(--coral)}
+input.field::placeholder{color:var(--muted)}
+button{font:700 16px Archivo,sans-serif;height:52px;border-radius:12px;border:0;padding:0 20px;cursor:pointer;background:var(--coral);color:#fff;white-space:nowrap}
+button:focus-visible,select:focus-visible,.field:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{background:var(--chip);border:1.5px solid var(--line);height:44px;font:600 14px Inter,sans-serif}
+.hints{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hints button{flex:1 1 120px}
+.msg{min-height:24px;margin-top:10px;font-weight:600}
+.bad{color:#ffd3c8}.good{color:var(--ok)}
+.clues{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}
+.clue{background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 12px;font-size:15px;font-weight:600}
+.clue img{display:block;height:44px;border-radius:4px}
+.flagclue{padding:5px}
+.loc{margin-top:12px;border-radius:14px;overflow:hidden;background:var(--chip);display:none}
+.loc.on{display:block}
+.loc svg{display:block;width:100%;height:auto}
+.note{font-size:13px;color:var(--muted);margin-top:16px}
+.hidden{display:none!important}
+/* multiplayer */
+.panel{background:var(--chip);border-radius:16px;padding:18px}
+.lobby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.row>*{flex:1 1 120px}
+label.l{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.code{font:800 28px/1 Archivo,sans-serif;letter-spacing:.12em}
+.rbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.rbar .sp{flex:1}
+.rbar button{height:40px}
+.room{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.pat{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:12px;font:800 26px/1.2 Archivo,sans-serif}
+.pat .w{display:flex;gap:4px}
+.pat i{font-style:normal;min-width:18px;text-align:center;border-bottom:3px solid var(--muted)}
+.pat i.r{color:#fff;border-color:var(--coral)}
+.pat i.s{border:0;min-width:6px}
+.tl{height:6px;background:var(--chip);border-radius:3px;margin-top:10px;overflow:hidden}
+.tl div{height:100%;background:var(--coral);width:0;transition:width 1s linear}
+.hl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.hc{border-radius:12px;padding:8px 10px;background:var(--chip);border:1.5px dashed var(--line);min-height:62px}
+.hc.on{background:var(--paper);color:var(--ink);border:1.5px solid transparent}
+.hc span{display:block;font-size:12px;opacity:.75}
+.hc b{font:700 15px/1.25 Inter,sans-serif;overflow-wrap:anywhere}
+.hc img{display:block;height:40px;margin-top:2px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.hl{grid-auto-flow:dense}.hc.mapc,.hc.lets{grid-column:span 2}
+.hc.mapc svg{display:block;width:100%;height:auto;margin-top:4px;border-radius:8px;background:#1b77a6}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:10px;padding:8px 12px}
+.plist li.ok{background:rgba(61,220,151,.22)}
+.plist .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .pts{font:800 18px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;padding:1px 7px;border-radius:6px;background:var(--paper);color:var(--ink)}
+.feed{height:280px;overflow-y:auto;background:rgba(0,0,0,.14);border-radius:12px;padding:10px 12px;margin-top:12px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.feed p{margin:0;overflow-wrap:anywhere}
+.feed .who{font-weight:700}
+.feed .sys{color:var(--muted);font-size:13px;text-align:center;margin:4px 0}
+.feed .okm{color:var(--ok);font-weight:600}
+.feed .cm{color:#c9f7e3}
+.feed .wm .t{color:#ffd8cf}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(5,25,38,.72);padding:20px;text-align:center}
+.over ol{margin:0;padding:0;list-style:none;width:min(320px,100%);display:grid;gap:6px}
+.over li{display:flex;justify-content:space-between;background:var(--chip);border-radius:10px;padding:8px 12px;font-weight:600}
+.over li:first-child{background:var(--coral)}
+.hostbox{margin-top:12px}
+@media(max-width:860px){.room{grid-template-columns:minmax(0,1fr)}.feed{height:220px}}
+@media(max-width:600px){.stat b{font-size:19px}.stat{padding:6px 10px}.lobby{grid-template-columns:minmax(0,1fr)}.hl{grid-template-columns:repeat(2,minmax(0,1fr))}.hc.lets{grid-column:auto}.pat{font-size:21px}.pat i{min-width:14px}}
+@media(prefers-reduced-motion:reduce){.shp,.answer,.tl div{transition:none}.shake{animation:none}}
+</style>
+<style>/* dysomega.com: multiplayer needs Claude rooms, hide it here */#tabM{display:none!important}</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <h1>Name that country</h1>
+  <div class="tabs" role="tablist">
+   <button type="button" role="tab" id="tabP" aria-selected="true">Practice</button>
+   <button type="button" role="tab" id="tabM" aria-selected="false">Multiplayer</button>
+  </div>
+ </header>
+
+ <!-- ========== PRACTICE ========== -->
+ <section id="practice" class="narrow">
+  <div class="row" style="margin:0 0 12px">
+   <select id="level" aria-label="Difficulty">
+    <option value="70">Easy · 70 largest</option>
+    <option value="150" selected>Medium · 150 countries</option>
+    <option value="999">Hard · all 197</option>
+   </select>
+  </div>
+  <div class="stats">
+   <div class="stat"><b id="sScore">0</b><span>Score</span></div>
+   <div class="stat"><b id="sStreak">0</b><span>Streak</span></div>
+   <div class="stat"><b id="sBest">0</b><span>Best streak</span></div>
+   <div class="stat"><b id="sRound">0</b><span>Solved</span></div>
+  </div>
+  <div class="card" id="pCard">
+   <svg viewBox="0 0 1000 1000" aria-label="Country outline"><use href="#bgGrid"/>
+    <g class="shp" id="pShape" transform-origin="500 500"><path class="sd" fill="var(--shadow)" opacity=".55" transform="translate(14 18)"/><path class="ld" fill="url(#lg)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" fill-rule="evenodd"/></g>
+   </svg>
+   <div class="answer" id="pAnswer"></div>
+  </div>
+  <form id="pForm" autocomplete="off">
+   <input class="g" id="pG" placeholder="Loading countries…" aria-label="Your guess" disabled autocapitalize="words" spellcheck="false">
+   <button id="pGo" disabled>Guess</button>
+  </form>
+  <div class="msg" id="pMsg" role="status"></div>
+  <div class="clues" id="pClues"></div>
+  <div class="hints" id="pHints">
+   <button type="button" class="ghost" data-h="region">Continent</button>
+   <button type="button" class="ghost" data-h="size">Size</button>
+   <button type="button" class="ghost" data-h="letter">First letter</button>
+   <button type="button" class="ghost" data-h="map">Map</button>
+   <button type="button" class="ghost" data-h="flag">Flag</button>
+   <button type="button" class="ghost" data-h="capital">Capital</button>
+   <button type="button" class="ghost" id="pSkip">Give up</button>
+  </div>
+  <div class="loc" id="pLoc"><svg viewBox="0 25 720 300" id="pLocSvg" aria-label="World map locator"></svg></div>
+  <p class="note">Spelling doesn't have to be perfect, and common names work too (USA, UK, Holland, Burma…). Each hint costs 2 points, each wrong guess 2.</p>
+ </section>
+
+ <!-- ========== MULTIPLAYER ========== -->
+ <section id="multi" class="hidden">
+  <div id="lobby" class="narrow">
+   <div class="panel">
+    <label class="l" for="nick">Your name</label>
+    <input class="field" id="nick" maxlength="16" placeholder="e.g. Ryu" style="width:100%" autocomplete="off">
+   </div>
+   <div class="lobby">
+    <div class="panel">
+     <h2>Create a room</h2>
+     <div class="row">
+      <div><label class="l" for="cRounds">Rounds</label><select id="cRounds" style="width:100%"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+      <div><label class="l" for="cLevel">Countries</label><select id="cLevel" style="width:100%"><option value="70">Easy · 70</option><option value="150" selected>Medium · 150</option><option value="999">Hard · 197</option></select></div>
+     </div>
+     <div class="row"><button id="create" disabled>Create room</button></div>
+    </div>
+    <div class="panel">
+     <h2>Join a room</h2>
+     <label class="l" for="jCode">Room code</label>
+     <input class="field" id="jCode" maxlength="5" placeholder="ABCDE" style="width:100%;text-transform:uppercase;letter-spacing:.1em" autocomplete="off">
+     <div class="row"><button id="join" disabled>Join</button></div>
+    </div>
+   </div>
+   <p class="msg" id="lMsg" role="status">Connecting…</p>
+   <p class="note">Up to 10 players per room. Everyone opens this same page on Claude and joins with the code. To invite friends, share this page with them from its Share menu.</p>
+  </div>
+
+  <div id="roomv" class="hidden">
+   <div class="rbar">
+    <div><span class="l">Room</span> <span class="code" id="rCode">-----</span></div>
+    <button type="button" class="ghost" id="copyCode">Copy code</button>
+    <span class="sp"></span>
+    <span id="rRound" style="font-weight:700"></span>
+    <button type="button" class="ghost" id="leave">Leave</button>
+   </div>
+   <div class="room">
+    <div>
+     <div class="card" id="mCard">
+      <svg viewBox="0 0 1000 1000" aria-label="Country outline"><use href="#bgGrid"/>
+       <g class="shp" id="mShape" transform-origin="500 500"><path class="sd" fill="var(--shadow)" opacity=".55" transform="translate(14 18)"/><path class="ld" fill="url(#lg)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" fill-rule="evenodd"/></g>
+      </svg>
+      <div class="answer" id="mAnswer"></div>
+      <div class="over hidden" id="mOver"></div>
+     </div>
+     <div class="tl" aria-hidden="true"><div id="mBar"></div></div>
+     <div class="pat" id="mPat" aria-label="Name letters"></div>
+     <div class="hl" id="mHints"></div>
+    </div>
+    <div>
+     <ul class="plist" id="mPlayers"></ul>
+     <div class="hostbox panel hidden" id="hostBox">
+      <div class="row" style="margin-top:0">
+       <div><label class="l" for="hRounds">Rounds</label><select id="hRounds" style="width:100%"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></div>
+       <div><label class="l" for="hLevel">Countries</label><select id="hLevel" style="width:100%"><option value="70">Easy · 70</option><option value="150" selected>Medium · 150</option><option value="999">Hard · 197</option></select></div>
+      </div>
+      <div class="row"><button id="start">Start game</button></div>
+     </div>
+     <p class="msg" id="waitMsg"></p>
+     <div class="feed" id="mFeed" aria-live="polite"></div>
+     <form id="mForm" autocomplete="off">
+      <input class="g" id="mG" placeholder="Type your guess…" aria-label="Guess or chat" maxlength="80" autocapitalize="words" spellcheck="false">
+      <button id="mGo">Send</button>
+     </form>
+    </div>
+   </div>
+  </div>
+ </section>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <pattern id="gr" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="var(--grid)" stroke-width="2"/></pattern>
+  <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="var(--paper)"/></linearGradient>
+  <rect id="bgGrid" width="1000" height="1000" fill="url(#gr)"/>
+ </defs>
+</svg>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+let C=[],LAND='',flagP=null;const flagURL={};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- names & fuzzy matching ---------- */
+const ALIAS={'United States':['usa','us','america','united states of america','states'],
+'United Kingdom':['uk','britain','great britain','gb','england'],
+'DR Congo':['drc','democratic republic of the congo','democratic republic of congo','congo kinshasa','zaire'],
+'Republic of the Congo':['congo','congo brazzaville','republic of congo','congo republic'],
+'Ivory Coast':["cote d'ivoire"],'Czechia':['czech republic','czech'],'Eswatini':['swaziland'],
+'North Macedonia':['macedonia'],'Myanmar':['burma'],'Timor-Leste':['east timor'],'Cabo Verde':['cape verde'],
+'Central African Republic':['car'],'United Arab Emirates':['uae','emirates'],'Bosnia and Herzegovina':['bosnia'],
+'South Korea':['korea','republic of korea'],'North Korea':['dprk'],'Vatican':['vatican city','holy see'],
+'Netherlands':['holland'],'Micronesia':['federated states of micronesia'],
+'Saint Vincent and the Grenadines':['saint vincent'],'Saint Kitts and Nevis':['saint kitts'],
+'Trinidad and Tobago':['trinidad'],'Antigua and Barbuda':['antigua'],'Turkey':['turkiye'],'Russia':['russian federation'],
+'Vietnam':['viet nam'],'São Tomé and Príncipe':['sao tome'],'Papua New Guinea':['png'],'New Zealand':['nz','aotearoa'],
+'Palestine':['palestinian territories','state of palestine'],'Taiwan':['republic of china'],'China':['prc'],'Laos':['lao'],
+'Iran':['persia'],'Brunei':['brunei darussalam'],'Solomon Islands':['solomons'],'Marshall Islands':['marshalls']};
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/\bst\b\.?/g,'saint').replace(/[^a-z0-9 ]/g,'').replace(/^the /,'').replace(/\s+/g,' ').trim();
+function dist(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++)d[i]=[i];for(let j=0;j<=n;j++)d[0][j]=j;
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
+  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);}return d[m][n];}
+const tol=l=>l<=3?0:l<=5?1:l<=9?2:3;
+let VARS=[];
+function buildVars(){VARS=[];C.forEach((c,i)=>{new Set([norm(c[0]),...(ALIAS[c[0]]||[]).map(norm)]).forEach(v=>VARS.push([i,v.replace(/ /g,'')]))});}
+function match(guess,t){const g=norm(guess).replace(/ /g,'');if(!g)return null;let best=null;
+ for(const [i,v] of VARS){const d=dist(g,v);if(d<=tol(v.length)&&(!best||d<best.d||(d===best.d&&i===t)))best={i,d};}return best;}
+
+/* ---------- shared helpers ---------- */
+const isL=ch=>/\p{L}/u.test(ch);
+const nLetters=n=>[...n].filter(isL).length;
+function fmtArea(a){return a>=1e6?(a/1e6).toFixed(1)+' million km²':a>=1e4?Math.round(a/1e3)+',000 km²':Math.max(1,a).toLocaleString('en')+' km²';}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function setShape(g,i,animate){const d=C[i][2];const go=()=>{g.querySelector('.ld').setAttribute('d',d);g.querySelector('.sd').setAttribute('d',d);g.classList.remove('in');};
+ if(animate){g.classList.add('in');setTimeout(go,180)}else go();}
+function drawMap(svg,i){svg.textContent='';const c=C[i];
+ const mk=(d,a)=>{const p=document.createElementNS(NS,'path');p.setAttribute('d',d);for(const k in a)p.setAttribute(k,a[k]);svg.appendChild(p)};
+ mk(LAND,{fill:'rgba(255,255,255,.4)'});mk(c[3],{fill:'#ff6b4a',stroke:'#ff6b4a','stroke-width':'.6'});
+ const ci=document.createElementNS(NS,'circle');ci.setAttribute('cx',c[4][0]);ci.setAttribute('cy',c[4][1]);ci.setAttribute('r',11);ci.setAttribute('fill','none');ci.setAttribute('stroke','#ff6b4a');ci.setAttribute('stroke-width',2);svg.appendChild(ci);}
+function loadFlags(){return flagP||(flagP=fetch('flags.json').then(r=>r.json()).catch(()=>({})));}
+function flagInto(el,i){const cc=C[i][5];loadFlags().then(f=>{if(!f[cc])return;flagURL[cc]=flagURL[cc]||URL.createObjectURL(new Blob([f[cc]],{type:'image/svg+xml'}));
+ const im=new Image();im.src=flagURL[cc];im.alt='Flag hint';el.appendChild(im);});}
+function shakeEl(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}
+
+/* ---------- tabs ---------- */
+function tab(m){$('tabP').setAttribute('aria-selected',m==='p');$('tabM').setAttribute('aria-selected',m==='m');
+ $('practice').classList.toggle('hidden',m!=='p');$('multi').classList.toggle('hidden',m!=='m');store.set('ntc-tab',m);}
+$('tabP').onclick=()=>tab('p');$('tabM').onclick=()=>tab('m');
+
+/* ========== PRACTICE ========== */
+const P={deck:[],cur:null,st:{},stats:{score:0,streak:0,best:+store.get('ntc-best')||0,solved:0}};
+if(store.get('ntc-level'))$('level').value=store.get('ntc-level');
+function pDeck(){P.deck=shuffle([...Array(Math.min(+$('level').value,C.length)).keys()]);}
+function pStats(){const s=P.stats;$('sScore').textContent=s.score;$('sStreak').textContent=s.streak;$('sBest').textContent=s.best;$('sRound').textContent=s.solved;}
+function pSay(t,c){$('pMsg').textContent=t;$('pMsg').className='msg '+(c||'');}
+function pClue(t){const s=document.createElement('span');s.className='clue';s.textContent=t;$('pClues').appendChild(s);return s;}
+function pNext(){if(!P.deck.length)pDeck();P.cur=P.deck.pop();P.st={hints:new Set(),wrong:0,done:false};
+ setShape($('pShape'),P.cur,true);$('pAnswer').className='answer';$('pClues').textContent='';$('pLoc').className='loc';
+ $('pG').value='';$('pG').disabled=false;$('pG').placeholder='Which country is this?';$('pGo').textContent='Guess';
+ document.querySelectorAll('#pHints button').forEach(b=>b.disabled=false);$('pSkip').textContent='Give up';pSay('');}
+function pHint(h){if(P.st.done||P.st.hints.has(h))return;P.st.hints.add(h);document.querySelector(`#pHints [data-h="${h}"]`).disabled=true;const c=C[P.cur];
+ if(h==='region')pClue(c[6]||'Unknown region');
+ if(h==='size')pClue('≈ '+fmtArea(c[1]));
+ if(h==='letter'){const n=c[0];pClue(n[0]+' '+[...n.slice(1)].map(ch=>isL(ch)?'_':ch).join(' ')+'  ('+nLetters(n)+' letters)');}
+ if(h==='capital')pClue('Capital: '+(c[7]||'none'));
+ if(h==='flag'){const s=pClue('');s.className='clue flagclue';flagInto(s,P.cur);}
+ if(h==='map'){drawMap($('pLocSvg'),P.cur);$('pLoc').className='loc on';}}
+function pFinish(won){P.st.done=true;const c=C[P.cur],s=P.stats;
+ $('pAnswer').textContent=c[0];const sm=document.createElement('small');sm.textContent=(c[6]?c[6]+' · ':'')+fmtArea(c[1]);$('pAnswer').append(sm);$('pAnswer').className='answer on';
+ drawMap($('pLocSvg'),P.cur);$('pLoc').className='loc on';$('pG').disabled=true;
+ document.querySelectorAll('#pHints button[data-h]').forEach(b=>b.disabled=true);$('pSkip').textContent='Next';$('pGo').textContent='Next';
+ if(won){const pts=Math.max(1,10-2*P.st.hints.size-2*P.st.wrong);s.score+=pts;s.streak++;s.solved++;
+  if(s.streak>s.best){s.best=s.streak;store.set('ntc-best',s.best)}pSay(`Correct! +${pts} point${pts>1?'s':''}`,'good');}
+ else{s.streak=0;pSay('It was '+c[0]+'.','bad');}
+ pStats();$('pGo').focus({preventScroll:true});}
+$('pForm').addEventListener('submit',e=>{e.preventDefault();if(P.cur===null)return;if(P.st.done){pNext();$('pG').focus({preventScroll:true});return;}
+ const v=$('pG').value.trim();if(!v)return;const m=match(v,P.cur);
+ if(m&&m.i===P.cur){pFinish(true);return;}
+ P.st.wrong++;shakeEl($('pCard'));pSay(m?`Not ${C[m.i][0]}. Try again.`:`“${v}” doesn't look like a country. Check the spelling?`,'bad');$('pG').select();});
+$('pHints').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='pSkip'){P.st.done?pNext():pFinish(false);return;}pHint(b.dataset.h);});
+$('level').addEventListener('change',()=>{store.set('ntc-level',$('level').value);pDeck();pNext();});
+
+/* ========== MULTIPLAYER ========== */
+// Hint schedule in seconds; stronger hints come later. Letters then reveal until 80% of the name is shown.
+const SCHED=[['region','Continent',8],['size','Size',16],['count','Letter count',24],['map','Location',34],['flag','Flag',44],['capital','Capital',54]];
+const LET_AT=62,LET_SPAN=30,REV_SECS=7,MAXP=10;
+let room=null,nr=null;
+let tabPid=null;try{tabPid=sessionStorage.getItem('ntc-pid')}catch(e){}
+const me={pid:tabPid||Math.random().toString(36).slice(2,10),nm:'',j:0,host:false,sv:null,m:[],n:0};
+try{sessionStorage.setItem('ntc-pid',me.pid)}catch(e){}
+const MP={g:null,peers:[],feed:new Map(),names:{},deck:[],deckLv:0,timer:null,roundKey:'',code:'',sys:[]};
+$('nick').value=store.get('ntc-nick')||'';
+
+(async()=>{let t=0;while(!(window.claude&&window.claude.use)&&t<30){await new Promise(r=>setTimeout(r,100));t++;}
+ try{room=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){room=null}
+ if(!room){$('lMsg').textContent='Multiplayer needs this page opened on Claude while signed in. Practice mode works everywhere.';$('lMsg').className='msg bad';return;}
+ $('lMsg').textContent='';$('create').disabled=false;$('join').disabled=false;
+ const h=location.hash.match(/^#room-([a-z0-9]{5})$/i);if(h){$('jCode').value=h[1].toUpperCase();tab('m');}})();
+
+const players=()=>MP.peers.filter(p=>p.presence&&typeof p.presence.pid==='string');
+const pres=p=>p.presence||{};
+function hostPeer(){const hs=players().filter(p=>pres(p).host).sort((a,b)=>(pres(a).j-pres(b).j)||(a.peer<b.peer?-1:1));return hs[0]||null;}
+const isHostMe=()=>{const h=hostPeer();return !!(h&&h.isMe&&h.sameTab);};
+const solvedThis=(sv,g)=>!!(sv&&g&&sv.g===g.gid&&sv.r===g.r);
+function push(patch){if(nr)nr.presence(patch).catch(()=>{});}
+
+function lSay(t,c){$('lMsg').textContent=t;$('lMsg').className='msg '+(c||'');}
+function nickOk(){const n=$('nick').value.trim().slice(0,16);if(!n){lSay('Pick a name first.','bad');$('nick').focus();return null;}store.set('ntc-nick',n);return n;}
+const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join('');
+
+async function enter(code,asHost){const nm=nickOk();if(!nm||!room)return;
+ code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){lSay('Room codes have 5 characters.','bad');return;}
+ $('create').disabled=$('join').disabled=true;lSay('Joining…');
+ try{nr=await room.join('ntc-'+code.toLowerCase());}catch(e){lSay('Could not join the room. Try again in a moment.','bad');$('create').disabled=$('join').disabled=false;return;}
+ Object.assign(me,{nm,j:Date.now(),host:asHost,sv:null,m:[],n:0});MP.code=code;MP.feed.clear();MP.sys=[];MP.g=null;MP.roundKey='';
+ const g0=asHost?{ph:'wait',R:+$('cRounds').value,lv:+$('cLevel').value,sc:{}}:null;
+ if(asHost){$('hRounds').value=g0.R;$('hLevel').value=g0.lv;MP.g=g0;}
+ push({pid:me.pid,nm,j:me.j,host:asHost,sv:null,m:[],g:g0});
+ nr.onPeers(ch=>{MP.peers=ch.peers;onPeers();},()=>{sysMsg('Lost connection to the room.');});
+ $('rCode').textContent=code;try{history.replaceState(null,'','#room-'+code.toLowerCase())}catch(e){}
+ $('lobby').classList.add('hidden');$('roomv').classList.remove('hidden');lSay('');
+ if(!MP.timer)MP.timer=setInterval(hostTick,1000);
+ setTimeout(checkFull,2500);render();}
+
+function checkFull(){if(!nr)return;const ps=players().filter(p=>!(p.isMe&&!p.sameTab)).sort((a,b)=>(pres(a).j-pres(b).j)||(a.peer<b.peer?-1:1));
+ const idx=ps.findIndex(p=>p.isMe&&p.sameTab);if(idx>=MAXP){leave();lSay('That room is full (10 players).','bad');}}
+async function leave(){const r=nr;nr=null;MP.peers=[];MP.g=null;if(r){try{await r.leave()}catch(e){}}
+ $('roomv').classList.add('hidden');$('lobby').classList.remove('hidden');$('create').disabled=$('join').disabled=!room;
+ try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+$('leave').onclick=leave;
+$('create').onclick=()=>enter(newCode(),true);
+$('join').onclick=()=>enter($('jCode').value,false);
+$('jCode').addEventListener('keydown',e=>{if(e.key==='Enter')enter($('jCode').value,false)});
+$('copyCode').onclick=()=>{try{navigator.clipboard.writeText(MP.code).then(()=>{$('copyCode').textContent='Copied';setTimeout(()=>$('copyCode').textContent='Copy code',1500)},()=>{})}catch(e){}};
+
+function onPeers(){
+ for(const p of players())MP.names[pres(p).pid]=String(pres(p).nm||'Player').slice(0,16);
+ // feed: collect everyone's recent messages
+ for(const p of players()){const m=pres(p).m;if(!Array.isArray(m))continue;
+  for(const x of m){if(x&&typeof x.i==='string'&&!MP.feed.has(x.i))MP.feed.set(x.i,{...x,pid:pres(p).pid});}}
+ // host election / adoption of state
+ let h=hostPeer();
+ if(h&&pres(h).g)MP.g=pres(h).g;
+ if(me.host&&h&&!(h.isMe&&h.sameTab)){me.host=false;push({host:false,g:null});}
+ if(!h&&players().length){const first=players().slice().sort((a,b)=>(pres(a).j-pres(b).j)||(a.peer<b.peer?-1:1))[0];
+  if(first.isMe&&first.sameTab&&!me.host){me.host=true;const g=MP.g?JSON.parse(JSON.stringify(MP.g)):{ph:'wait',R:10,lv:150,sc:{}};MP.g=g;push({host:true,g});sysMsg('You are now the host.');}}
+ if(isHostMe())MP.g=pres(hostPeer()).g||MP.g;
+ render();}
+
+/* host logic */
+function pick(lv){const n=Math.min(lv,C.length);if(!MP.deck.length||MP.deckLv!==lv){MP.deck=shuffle([...Array(n).keys()]);MP.deckLv=lv;}return MP.deck.pop();}
+function hostG(){return isHostMe()?MP.g:null;}
+function startGame(){const g=hostG();if(!g)return;const R=+$('hRounds').value,lv=+$('hLevel').value;
+ const sc={};for(const p of players())sc[pres(p).pid]=[MP.names[pres(p).pid],0];
+ MP.deck=[];const ng={ph:'play',gid:Math.random().toString(36).slice(2,8),R,lv,r:1,c:pick(lv),el:0,rv:[],done:[],end:0,sc};
+ MP.g=ng;push({g:ng});render();}
+$('start').onclick=startGame;
+function hostTick(){const g0=hostG();if(!g0||g0.ph==='wait'||g0.ph==='over')return;const g=JSON.parse(JSON.stringify(g0));g.el++;
+ for(const p of players()){const pid=pres(p).pid;if(!g.sc[pid])g.sc[pid]=[MP.names[pid],0];else g.sc[pid][0]=MP.names[pid];}
+ if(g.ph==='play'){
+  // score solves, ordered by solve time
+  const sol=players().filter(p=>solvedThis(pres(p).sv,g)&&!g.done.includes(pres(p).pid)).sort((a,b)=>pres(a).sv.el-pres(b).sv.el);
+  for(const p of sol){const pid=pres(p).pid,e=Math.max(0,Math.min(g.el,+pres(p).sv.el||0));const pts=Math.max(10,100-Math.round(e))+(g.done.length===0?15:0);g.sc[pid][1]+=pts;g.done.push(pid);}
+  const name=C[g.c][0],L=nLetters(name),need=Math.max(1,Math.ceil(L*0.8));
+  if(g.el>=LET_AT&&g.rv.length<need){const every=Math.max(2,Math.floor(LET_SPAN/need));
+   if((g.el-LET_AT)%every===0){if(!g.rv.includes(0))g.rv.push(0);else{const left=[...Array(L).keys()].filter(k=>!g.rv.includes(k));g.rv.push(left[Math.random()*left.length|0]);}
+    if(g.rv.length>=need)g.end=g.el+4;}}
+  const ps=players();const all=ps.length>0&&ps.every(p=>g.done.includes(pres(p).pid));
+  if(all||(g.end&&g.el>=g.end)){g.ph='rev';g.re=g.el+REV_SECS;}
+ }else if(g.ph==='rev'&&g.el>=g.re){
+  if(g.r>=g.R){g.ph='over';}else{Object.assign(g,{ph:'play',r:g.r+1,c:pick(g.lv),el:0,rv:[],done:[],end:0});delete g.re;}
+ }
+ MP.g=g;push({g});render();}
+
+/* player actions */
+function addMsg(k,x){const g=MP.g||{};me.n++;const m={i:me.pid+'.'+me.j.toString(36)+'.'+me.n,g:g.gid||'',r:g.r||0,k,t:Date.now()};if(x!==undefined)m.x=String(x).slice(0,80);
+ me.m=[...me.m,m].slice(-10);MP.feed.set(m.i,{...m,pid:me.pid});push({m:me.m});renderFeed();}
+$('mForm').addEventListener('submit',e=>{e.preventDefault();const v=$('mG').value.trim();if(!v||!nr)return;$('mG').value='';const g=MP.g;
+ if(g&&g.ph==='play'&&!solvedThis(me.sv,g)){
+  const m=match(v,g.c);
+  if(m&&m.i===g.c){me.sv={g:g.gid,r:g.r,el:g.el};push({sv:me.sv});addMsg('ok');render();}
+  else{addMsg('w',v);shakeEl($('mCard'));}
+ }else addMsg(g&&g.ph==='play'?'c':'a',v);});
+function sysMsg(t){MP.sys.push({i:'s'+Math.random(),k:'s',x:t,t:Date.now()});renderFeed();}
+
+/* rendering */
+function render(){if(!nr)return;const g=MP.g;const host=isHostMe();
+ $('hostBox').classList.toggle('hidden',!(host&&g&&(g.ph==='wait'||g.ph==='over')));
+ $('start').textContent=g&&g.ph==='over'?'Play again':'Start game';
+ const waiting=!g||g.ph==='wait';
+ $('waitMsg').textContent=waiting?(host?'Share the room code, then start when everyone is in.':'Waiting for the host to start…'):'';
+ $('rRound').textContent=g&&g.r&&!waiting?`Round ${g.r} of ${g.R}`:'';
+ // round change
+ const key=g&&g.gid?g.gid+':'+g.r:'';
+ if(key!==MP.roundKey){MP.roundKey=key;
+  if(g&&g.gid&&g.c!=null){setShape($('mShape'),g.c,true);sysMsg(`Round ${g.r} of ${g.R}`);}
+  else{$('mShape').querySelector('.ld').removeAttribute('d');$('mShape').querySelector('.sd').removeAttribute('d');}
+  MP.hintKey='';}
+ const playing=g&&g.gid&&g.c!=null&&!waiting;
+ const solved=playing&&solvedThis(me.sv,g);
+ const showAns=playing&&(solved||g.ph==='rev'||g.ph==='over');
+ // answer overlay
+ if(showAns){const c=C[g.c];$('mAnswer').textContent=c[0];const sm=document.createElement('small');sm.textContent=g.ph==='play'?'You got it! Others are still guessing.':(c[6]||'');$('mAnswer').append(sm);$('mAnswer').className='answer on';}
+ else $('mAnswer').className='answer';
+ // input
+ const inp=$('mG');inp.placeholder=!playing||g.ph!=='play'?'Chat with everyone…':solved?'Chat with players who solved it…':'Type your guess…';
+ // timeline bar
+ let pct=0;if(playing&&g.ph==='play'){const marks=[0,...SCHED.map(s=>s[2]),LET_AT,LET_AT+LET_SPAN];const nx=marks.find(x=>x>g.el)??g.el+1;const pv=[...marks].reverse().find(x=>x<=g.el)||0;pct=Math.min(100,((g.el-pv)/(nx-pv))*100);}
+ $('mBar').style.width=(playing&&g.ph==='play'?pct:0)+'%';
+ renderPattern(g,playing,showAns);renderHints(g,playing,showAns);renderPlayers(g);renderOver(g);renderFeed();}
+
+function renderPattern(g,playing,showAns){const el=$('mPat');el.textContent='';if(!playing)return;
+ const name=C[g.c][0];if(!showAns&&g.el<SCHED[2][2])return;const rv=new Set(g.rv||[]);let k=0;
+ for(const w of name.split(' ')){const wd=document.createElement('span');wd.className='w';
+  for(const ch of w){const i=document.createElement('i');if(isL(ch)){const on=showAns||rv.has(k);k++;i.textContent=on?ch:' ';if(on)i.className='r';}else{i.textContent=ch;i.className='s';}wd.appendChild(i);}
+  el.appendChild(wd);}}
+
+function renderHints(g,playing,showAns){const box=$('mHints');if(!playing){box.textContent='';MP.hintKey='';return;}
+ const c=C[g.c];const shown=SCHED.map(s=>showAns||g.el>=s[2]);const lOn=showAns||(g.rv&&g.rv.length>0);
+ const key=MP.roundKey+'|'+shown.join('')+lOn;
+ if(key===MP.hintKey){box.querySelectorAll('[data-at]').forEach(n=>{n.textContent='in '+Math.max(0,+n.dataset.at-g.el)+'s'});return;}
+ MP.hintKey=key;box.textContent='';let mapCard=null;
+ const card=(label,on,at,cls)=>{const d=document.createElement('div');d.className='hc'+(on?' on':'')+(cls?' '+cls:'');const s=document.createElement('span');s.textContent=label;d.appendChild(s);
+  if(!on){const b=document.createElement('b');b.dataset.at=at;b.textContent='in '+Math.max(0,at-g.el)+'s';d.appendChild(b);}return d;};
+ const txt=(d,t)=>{const b=document.createElement('b');b.textContent=t;d.appendChild(b);};
+ SCHED.forEach(([k,label,at],idx)=>{const on=shown[idx];const d=card(label,on,at,k==='map'?'mapc':'');
+  if(on){if(k==='region')txt(d,c[6]||'—');
+   else if(k==='size')txt(d,'≈ '+fmtArea(c[1]));
+   else if(k==='count'){const ws=c[0].split(' ').map(nLetters);txt(d,nLetters(c[0])+' letters'+(ws.length>1?' ('+ws.join(' + ')+')':''));}
+   else if(k==='capital')txt(d,c[7]||'—');
+   else if(k==='flag')flagInto(d,g.c);
+   else if(k==='map'){const sv=document.createElementNS(NS,'svg');sv.setAttribute('viewBox','0 25 720 300');drawMap(sv,g.c);d.appendChild(sv);}}
+  box.appendChild(d);});
+ const L=card('Letters',lOn,LET_AT,'lets');if(lOn)txt(L,showAns?'All shown':'Revealing until 80%');box.appendChild(L);}
+
+function renderPlayers(g){const ul=$('mPlayers');ul.textContent='';const sc=(g&&g.sc)||{};const h=hostPeer();
+ const seen=new Set();const rows=[];
+ for(const p of players()){const pid=pres(p).pid;if(seen.has(pid))continue;seen.add(pid);rows.push({pid,nm:MP.names[pid],pts:sc[pid]?sc[pid][1]:0,me:p.isMe,host:h&&pres(h).pid===pid,ok:solvedThis(pres(p).sv,g)&&g.ph==='play'});}
+ rows.sort((a,b)=>b.pts-a.pts||(a.nm<b.nm?-1:1));
+ for(const r of rows){const li=document.createElement('li');if(r.ok)li.className='ok';
+  const n=document.createElement('span');n.className='nm';n.textContent=(r.ok?'✓ ':'')+r.nm;li.appendChild(n);
+  if(r.host){const t=document.createElement('span');t.className='tag';t.textContent='host';li.appendChild(t);}
+  if(r.me){const t=document.createElement('span');t.className='tag';t.textContent='you';li.appendChild(t);}
+  const pt=document.createElement('span');pt.className='pts';pt.textContent=r.pts;li.appendChild(pt);ul.appendChild(li);}}
+
+function renderOver(g){const o=$('mOver');if(!(g&&g.ph==='over')){o.classList.add('hidden');return;}
+ o.classList.remove('hidden');o.textContent='';const h=document.createElement('h2');h.textContent='Final scores';o.appendChild(h);
+ const ol=document.createElement('ol');Object.values(g.sc||{}).sort((a,b)=>b[1]-a[1]).slice(0,10).forEach(([nm,pts],i)=>{const li=document.createElement('li');const a=document.createElement('span');a.textContent=(i+1)+'. '+nm;const b=document.createElement('span');b.textContent=pts;li.append(a,b);ol.appendChild(li);});
+ o.appendChild(ol);const p=document.createElement('p');p.className='note';p.textContent=isHostMe()?'Pick settings and press Play again.':'Waiting for the host to start a new game.';o.appendChild(p);}
+
+function renderFeed(){const f=$('mFeed');const g=MP.g;const atBottom=f.scrollHeight-f.scrollTop-f.clientHeight<40;
+ const iSolved=g&&g.ph==='play'&&solvedThis(me.sv,g);
+ const items=[...MP.feed.values(),...MP.sys].sort((a,b)=>a.t-b.t).filter(m=>{
+  if(m.k!=='c')return true;
+  const cur=g&&m.g===g.gid&&m.r===g.r&&g.ph==='play';return !cur||iSolved||m.pid===me.pid;}).slice(-80);
+ f.textContent='';
+ for(const m of items){const p=document.createElement('p');
+  if(m.k==='s'){p.className='sys';p.textContent=m.x;f.appendChild(p);continue;}
+  const w=document.createElement('span');w.className='who';w.textContent=(MP.names[m.pid]||'Player')+(m.pid===me.pid?' (you)':'');
+  if(m.k==='ok'){p.className='okm';p.append(w,' guessed it! ','•••••');}
+  else{const t=document.createElement('span');t.className='t';t.textContent=m.x||'';p.className=m.k==='w'?'wm':m.k==='c'?'cm':'';p.append(w,m.k==='c'?' (solved): ':': ',t);}
+  f.appendChild(p);}
+ if(atBottom)f.scrollTop=f.scrollHeight;}
+
+/* ---------- boot ---------- */
+pStats();
+if(store.get('ntc-tab')==='m')tab('m');
+fetch('data.json').then(r=>r.json()).then(d=>{C=d.C;LAND=d.LAND;buildVars();pDeck();$('pGo').disabled=false;pNext();})
+ .catch(()=>pSay('Could not load the map data. Try reloading the page.','bad'));
+}
+</script>
+</body>
+</html>

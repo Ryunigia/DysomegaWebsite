@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zoom-Out Tic-Tac-Toe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful classroom game, chalk dust and a grin
+   IDEA: a schoolroom chalkboard where the grid keeps getting redrawn bigger
+   PICTURE: the board itself, framed in wood, zooming out on every draw
+   COLOUR and TYPE: slate green ground, chalk white, coral X, sun O; Caveat Brush + Fredoka
+   LAYOUT: modest title, big board, ladder of levels, controls below */
+:root{color-scheme:light dark;--bg:light-dark(#21423a,#132823);--slate:light-dark(#2b5148,#1b362f);--chalk:#f3f1e7;--line:rgba(243,241,231,.5);--x:#ff7d6b;--o:#ffd35c;--wood:#7a5232;--wood2:#5a3a22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,var(--slate),var(--bg));color:var(--chalk);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center;padding:clamp(14px,3vw,32px) 14px 28px}
+h1{font:400 clamp(32px,7vw,48px)/1.05 "Caveat Brush",cursive;margin:0 0 4px;text-align:center;text-wrap:balance}
+.sub{margin:0 0 14px;opacity:.75;text-align:center;font-size:15px}
+.frame{background:linear-gradient(145deg,var(--wood),var(--wood2));padding:clamp(8px,2vw,14px);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)}
+.stage{width:min(90vw,560px,62vh);aspect-ratio:1;background:var(--slate);border-radius:6px;overflow:hidden;position:relative;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
+.zoom{position:absolute;inset:6px;transform-origin:50% 50%}
+.zoom.anim{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.grid{position:absolute;inset:0;display:grid;gap:2px;background:var(--line);border-radius:2px}
+.cell{all:unset;background:var(--slate);display:grid;place-items:center;cursor:pointer;position:relative}
+.cell:focus-visible{outline:3px solid var(--o);outline-offset:-3px}
+.cell.ring{background:color-mix(in srgb,var(--slate) 88%,#fff)}
+.cell svg{width:78%;height:78%;overflow:visible}
+.cell path,.cell circle{fill:none;stroke-width:13;stroke-linecap:round}
+.X path{stroke:var(--x)}.O circle{stroke:var(--o)}
+.new path,.new circle{stroke-dasharray:300;stroke-dashoffset:300;animation:draw .35s ease-out forwards}
+.new path+path{animation-delay:.15s}
+@keyframes draw{to{stroke-dashoffset:0}}
+.win{background:color-mix(in srgb,var(--slate) 70%,#fff)}
+.over .cell{cursor:default}
+.strike{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.strike line{stroke:var(--chalk);stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .5s .2s ease-out forwards}
+.banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);background:rgba(10,22,19,.88);padding:14px 22px;border-radius:12px;text-align:center;opacity:0;pointer-events:none;transition:.3s;width:max-content;max-width:86%}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.banner b{display:block;font:400 32px/1.1 "Caveat Brush",cursive}
+.status{margin:16px 0 8px;font-size:18px;font-weight:500;text-align:center;min-height:27px}
+.status .X{color:var(--x)}.status .O{color:var(--o)}
+.ladder{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 14px;max-width:560px}
+.step{padding:3px 10px;border-radius:99px;border:1.5px dashed var(--line);font-size:13px;opacity:.55;white-space:nowrap}
+.step.done{opacity:.8;border-style:solid}
+.step.cur{opacity:1;border:1.5px solid var(--o);color:var(--o)}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button.b{font:500 16px Fredoka,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--chalk);cursor:pointer}
+button.b:hover{background:rgba(255,255,255,.08)}
+button.b:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+button.b[aria-pressed=true]{background:var(--chalk);color:#1b362f;border-color:var(--chalk)}
+button.b:disabled{opacity:.4;cursor:default}
+.score{display:flex;gap:18px;margin-top:14px;font-size:15px;opacity:.85;flex-wrap:wrap;justify-content:center}
+.score span b{font-size:18px}
+@media (prefers-reduced-motion:reduce){.zoom.anim{transition:none}.new path,.new circle,.strike line{animation:none;stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<h1>Zoom-Out Tic-Tac-Toe</h1>
+<p class="sub">Draw, and the board grows two sizes. Each time you need one more in a row.</p>
+
+<div class="frame"><div class="stage" id="stage">
+  <div class="zoom" id="zoom"><div class="grid" id="grid"></div><svg class="strike" id="strike" preserveAspectRatio="none"></svg></div>
+  <div class="banner" id="banner"></div>
+</div></div>
+
+<div class="status" id="status" aria-live="polite"></div>
+<div class="ladder" id="ladder"></div>
+
+<div class="row">
+  <button class="b" id="m2" aria-pressed="true">2 players</button>
+  <button class="b" id="mc" aria-pressed="false">vs CPU</button>
+  <button class="b" id="undo">Undo</button>
+  <button class="b" id="reset">New game</button>
+</div>
+<div class="score" id="score"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const DIRS=[[0,1],[1,0],[1,1],[1,-1]];
+const XS='<svg viewBox="0 0 100 100"><path d="M18 18L82 82"/><path d="M82 18L18 82"/></svg>';
+const OS='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" transform="rotate(-90 50 50)"/></svg>';
+let mode='2p';
+try{mode=localStorage.getItem('zt-mode')||'2p'}catch(e){}
+const score={X:0,O:0,D:0,big:3};
+let S,hist,starter='X',cpuTimer=null,lastMove=-1,winCells=null,result=null,prevN=3;
+
+function fresh(){
+  S={n:3,k:3,b:Array(9).fill(null),turn:starter,ring:[]};
+  hist=[];lastMove=-1;winCells=null;result=null;prevN=3;
+}
+const at=(r,c)=>S.b[r*S.n+c];
+
+function lineThrough(i,p){
+  const n=S.n,r=Math.floor(i/n),c=i%n;
+  for(const[dr,dc]of DIRS){
+    const cells=[i];
+    for(const s of[1,-1]){let rr=r+dr*s,cc=c+dc*s;
+      while(rr>=0&&rr<n&&cc>=0&&cc<n&&at(rr,cc)===p){cells.push(rr*n+cc);rr+=dr*s;cc+=dc*s}}
+    if(cells.length>=S.k)return cells.sort((a,b)=>a-b);
+  }
+  return null;
+}
+function* windows(){
+  const n=S.n,k=S.k;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)for(const[dr,dc]of DIRS){
+    const er=r+dr*(k-1),ec=c+dc*(k-1);
+    if(er<0||er>=n||ec<0||ec>=n)continue;
+    const w=[];for(let j=0;j<k;j++)w.push((r+dr*j)*n+c+dc*j);
+    yield w;
+  }
+}
+function winnable(){
+  for(const w of windows()){let x=0,o=0;for(const i of w){if(S.b[i]==='X')x++;else if(S.b[i]==='O')o++}
+    if(!x||!o)return true}
+  return false;
+}
+
+function snapshot(){hist.push({n:S.n,k:S.k,b:S.b.slice(),turn:S.turn,ring:S.ring.slice(),lastMove})}
+
+function play(i){
+  if(result||S.b[i])return;
+  snapshot();
+  const p=S.turn;S.b[i]=p;lastMove=i;
+  const line=lineThrough(i,p);
+  if(line){winCells=line;result=p;score[p]++;starter=starter==='X'?'O':'X';render();showBanner(`<b>${p} wins!</b>${S.k} in a row on ${S.n}×${S.n}`);return}
+  S.turn=p==='X'?'O':'X';
+  if(!S.b.includes(null)){expand();return}
+  render();maybeCpu();
+}
+
+function expand(){
+  const o=S.n,n=o+2,nb=Array(n*n).fill(null),ring=[];
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    if(r===0||c===0||r===n-1||c===n-1)ring.push(r*n+c);
+    else nb[r*n+c]=S.b[(r-1)*o+(c-1)];
+  }
+  prevN=o;S.n=n;S.k++;S.b=nb;S.ring=ring;lastMove=-1;
+  score.D++;score.big=Math.max(score.big,n);
+  render(true);
+  showBanner(`<b>Draw — zoom out!</b>Now ${n}×${n}, get ${S.k} in a row`,1600);
+  setTimeout(maybeCpu,900);
+}
+
+let bTimer;
+function showBanner(h,ms){const b=$('banner');b.innerHTML=h;b.classList.add('show');clearTimeout(bTimer);if(ms)bTimer=setTimeout(()=>b.classList.remove('show'),ms)}
+function hideBanner(){clearTimeout(bTimer);$('banner').classList.remove('show')}
+
+function render(zoom){
+  const g=$('grid'),n=S.n,ring=new Set(S.ring);
+  g.style.gridTemplateColumns=g.style.gridTemplateRows=`repeat(${n},minmax(0,1fr))`;
+  const win=new Set(winCells||[]);
+  g.innerHTML=S.b.map((v,i)=>`<button class="cell${v?' '+v:''}${i===lastMove?' new':''}${win.has(i)?' win':''}${ring.has(i)&&!v?' ring':''}" data-i="${i}" aria-label="Row ${Math.floor(i/n)+1} column ${i%n+1}${v?', '+v:''}">${v==='X'?XS:v==='O'?OS:''}</button>`).join('');
+  $('stage').classList.toggle('over',!!result);
+  const st=$('strike');
+  if(winCells){
+    const a=winCells[0],z=winCells[winCells.length-1];
+    st.setAttribute('viewBox',`0 0 ${n} ${n}`);
+    st.innerHTML=`<line x1="${a%n+.5}" y1="${Math.floor(a/n)+.5}" x2="${z%n+.5}" y2="${Math.floor(z/n)+.5}" stroke-width="${Math.max(.08,.18*3/n)}" pathLength="1"/>`;
+  }else st.innerHTML='';
+  const zm=$('zoom');
+  if(zoom&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    zm.classList.remove('anim');zm.style.transform=`scale(${n/prevN})`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{zm.classList.add('anim');zm.style.transform='scale(1)'}));
+  }
+  const s=$('status');
+  if(result)s.innerHTML=`<span class="${result}">${result}</span> takes it with ${S.k} in a row`;
+  else s.innerHTML=`<span class="${S.turn}">${S.turn}</span> to move${mode==='cpu'&&S.turn==='O'?' (thinking…)':''} · ${S.k} in a row on ${n}×${n}`;
+  const steps=[];for(let m=3,k=3;m<=Math.max(n+4,9);m+=2,k++)steps.push(`<span class="step${m<n?' done':m===n?' cur':''}">${m}×${m} · ${k}</span>`);
+  $('ladder').innerHTML=steps.join('');
+  $('score').innerHTML=`<span><b style="color:var(--x)">${score.X}</b> X wins</span><span><b style="color:var(--o)">${score.O}</b> O wins</span><span><b>${score.D}</b> zoom-outs</span><span>Biggest board <b>${score.big}×${score.big}</b></span>`;
+  $('undo').disabled=!hist.length;
+  $('reset').textContent=result?'Play again':'New game';
+  $('m2').setAttribute('aria-pressed',mode==='2p');$('mc').setAttribute('aria-pressed',mode==='cpu');
+}
+
+function cpuMove(){
+  const me='O',you='X',empt=[];S.b.forEach((v,i)=>{if(!v)empt.push(i)});
+  for(const p of[me,you])for(const i of empt){S.b[i]=p;const w=lineThrough(i,p);S.b[i]=null;if(w)return i}
+  const sc=new Map(empt.map(i=>[i,Math.random()*.5]));
+  for(const w of windows()){let m=0,y=0;const e=[];
+    for(const i of w){const v=S.b[i];if(v===me)m++;else if(v===you)y++;else e.push(i)}
+    let val=0;if(!y)val+=Math.pow(9,m);if(!m)val+=.8*Math.pow(9,y);
+    for(const i of e)sc.set(i,sc.get(i)+val);
+  }
+  let best=empt[0],bv=-1;for(const[i,v]of sc)if(v>bv){bv=v;best=i}
+  return best;
+}
+function maybeCpu(){
+  clearTimeout(cpuTimer);
+  if(mode==='cpu'&&!result&&S.turn==='O')cpuTimer=setTimeout(()=>{if(!result&&S.turn==='O')play(cpuMove())},420);
+}
+
+function undo(){
+  clearTimeout(cpuTimer);
+  if(result&&winCells){score[result]--;starter=starter==='X'?'O':'X'}
+  let h=hist.pop();if(!h)return;
+  if(mode==='cpu'&&h.turn==='O'&&hist.length){h=hist.pop()}
+  if(h.n<S.n)score.D=Math.max(0,score.D-1);
+  S={n:h.n,k:h.k,b:h.b,turn:h.turn,ring:h.ring};lastMove=-1;winCells=null;result=null;hideBanner();render();maybeCpu();
+}
+
+$('grid').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;if(mode==='cpu'&&S.turn==='O')return;play(+c.dataset.i)});
+$('undo').onclick=undo;
+$('reset').onclick=()=>{clearTimeout(cpuTimer);hideBanner();fresh();render();maybeCpu()};
+const setMode=m=>{mode=m;try{localStorage.setItem('zt-mode',m)}catch(e){}render();maybeCpu()};
+$('m2').onclick=()=>setMode('2p');$('mc').onclick=()=>setMode('cpu');
+fresh();render();maybeCpu();
+}
+</script>
+</body>
+</html>

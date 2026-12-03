@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rock Paper Invent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful card-table, punchy but tidy
+   IDEA: a felt game table with hand-inked playing cards
+   PICTURE: the duel arena — opponent card vs yours, flipping face up
+   COLOUR and TYPE: felt green field, bone card stock, tomato accent; Rubik Mono One + Rubik
+   LAYOUT: title + score strip, arena, your hand, then rulebook and log */
+:root{color-scheme:light dark;--bg:light-dark(#11563f,#0a2f23);--felt2:light-dark(#0d4733,#072419);--ink:#fff;--card:#f6f1e6;--cardink:#1d1a16;--acc:#ff5a3c;--mute:light-dark(#bfe0d2,#9cc4b3);--win:#ffd34d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 20%,var(--bg),var(--felt2) 80%) fixed;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{font:400 clamp(20px,4vw,30px)/1.05 'Rubik Mono One',sans-serif;margin:0;text-wrap:balance}
+h1 span{color:var(--acc)}
+.score{display:flex;gap:10px;align-items:center;font-weight:700}
+.pill{background:rgba(0,0,0,.25);border-radius:999px;padding:6px 14px;white-space:nowrap}
+.pill b{font:400 20px 'Rubik Mono One',sans-serif;margin-left:6px}
+.arena{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(10px,3vw,32px);padding:clamp(16px,3vw,28px);border-radius:22px;background:rgba(0,0,0,.18);box-shadow:inset 0 2px 18px rgba(0,0,0,.35)}
+.side{display:flex;flex-direction:column;align-items:center;gap:8px}
+.side small{color:var(--mute);font-weight:500}
+.vs{font:400 22px 'Rubik Mono One',sans-serif;color:var(--mute)}
+.slot{width:min(150px,36vw);aspect-ratio:5/7;border-radius:14px;border:2px dashed rgba(255,255,255,.25);perspective:800px}
+.msg{grid-column:1/-1;text-align:center;font-size:18px;font-weight:500;min-height:54px}
+.msg strong{display:block;font:400 clamp(18px,4vw,24px)/1.2 'Rubik Mono One',sans-serif}
+.msg .w{color:var(--win)}.msg .l{color:var(--acc)}
+.card{--c:#888;position:relative;width:100%;aspect-ratio:5/7;border-radius:14px;background:var(--card);color:var(--cardink);box-shadow:0 6px 0 rgba(0,0,0,.25),0 10px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;border:0;font:inherit;cursor:pointer;overflow:hidden;transition:transform .15s}
+.card::before{content:"";position:absolute;inset:6px;border-radius:10px;border:2px solid var(--c);opacity:.7}
+.card::after{content:"";position:absolute;left:0;right:0;top:0;height:22%;background:var(--c);opacity:.18}
+.card .ic{font-size:clamp(30px,7vw,48px);line-height:1;position:relative}
+.card .nm{font-weight:700;font-size:clamp(13px,2.6vw,16px);text-align:center;line-height:1.1;position:relative;overflow-wrap:anywhere}
+.card .own{position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;color:var(--c)}
+.card.back{background:repeating-linear-gradient(45deg,var(--acc) 0 8px,#d9442a 8px 16px);cursor:default}
+.card.back::before{border-color:#fff}.card.back::after{display:none}
+.flip{animation:flip .45s ease-out}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+.hand h2,.panel h2{font:400 15px 'Rubik Mono One',sans-serif;margin:0 0 10px;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.cards .card:hover:not(:disabled){transform:translateY(-4px)}
+.cards .card:disabled{opacity:.55;cursor:default}
+.card:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;font:700 15px Rubik,sans-serif;cursor:pointer;background:rgba(0,0,0,.28);color:#fff}
+.btn.pri{background:var(--acc)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:22px}
+.panel{background:rgba(0,0,0,.2);border-radius:16px;padding:16px}
+.rule{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(255,255,255,.1);font-size:14px}
+.rule:first-of-type{border:0}
+.rule .ic{font-size:22px;flex:none;width:28px;text-align:center}
+.rule em{font-style:normal;color:var(--mute)}
+.log{font-size:14px;max-height:300px;overflow:auto}
+.log div{padding:5px 0;border-top:1px solid rgba(255,255,255,.08)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.empty{color:var(--mute);font-size:14px}
+/* dialog */
+.ov{position:fixed;inset:0;background:rgba(5,20,14,.75);display:none;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:9}
+.ov.on{display:flex}
+.dlg{background:var(--card);color:var(--cardink);border-radius:20px;width:min(560px,100%);padding:20px;margin:auto 0;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dlg h3{font:400 20px/1.2 'Rubik Mono One',sans-serif;margin:0 0 4px}
+.dlg p{margin:0 0 14px;color:#5b554c;font-size:15px}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+input[type=text]{width:100%;min-height:44px;font:16px Rubik,sans-serif;padding:8px 12px;border-radius:10px;border:2px solid #d8d0c0;background:#fff;color:#1d1a16}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{width:44px;height:44px;border-radius:10px;border:2px solid #d8d0c0;background:#fff;font-size:22px;cursor:pointer;padding:0}
+.pick button.on{border-color:var(--cardink);box-shadow:0 0 0 2px var(--cardink)}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #e6dfd0}
+.rel .n{font-weight:500;overflow-wrap:anywhere}
+.seg{display:flex;border-radius:10px;overflow:hidden;border:2px solid #d8d0c0}
+.seg button{min-height:40px;padding:0 10px;border:0;background:#fff;font:700 13px Rubik,sans-serif;cursor:pointer;color:#5b554c}
+.seg button.on[data-v="1"]{background:#2e9c5c;color:#fff}
+.seg button.on[data-v="0"]{background:#8a8378;color:#fff}
+.seg button.on[data-v="-1"]{background:var(--acc);color:#fff}
+.power{margin-top:12px;padding:10px 12px;border-radius:10px;background:#efe8da;font-size:14px}
+.power.bad{background:#ffe1da;color:#9a2a14}
+.dlg .btn{background:#1d1a16}.dlg .btn.pri{background:var(--acc)}
+.prev{width:110px;margin:4px auto 0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:14px;align-items:start}
+@media(max-width:600px){.top{grid-template-columns:1fr}.prev{order:-1}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}.seg button{padding:0 8px}}
+@media(prefers-reduced-motion:reduce){.flip{animation:none}.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Rock Paper <span>Invent</span></h1>
+    <div class="score"><span class="pill">You<b id="sp">0</b></span><span class="pill">Rival<b id="sa">0</b></span></div>
+  </header>
+
+  <section class="arena" aria-live="polite">
+    <div class="side"><div class="slot" id="aSlot"></div><small>Rival</small></div>
+    <div class="vs">VS</div>
+    <div class="side"><div class="slot" id="pSlot"></div><small>You</small></div>
+    <div class="msg" id="msg">Pick a card. First to 7 wins.<br>Lose a round and you get to invent a new card.</div>
+  </section>
+
+  <section class="hand">
+    <h2>Your hand</h2>
+    <div class="cards" id="hand"></div>
+    <div class="row">
+      <button class="btn" id="newBtn">New game</button>
+      <button class="btn" id="aiToggle" aria-pressed="true">Rival invents too: on</button>
+    </div>
+  </section>
+
+  <div class="panels">
+    <section class="panel"><h2>Rulebook</h2><div id="rules"></div></section>
+    <section class="panel"><h2>Round log</h2><div class="log" id="log"></div></section>
+  </div>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <div class="dlg">
+    <h3 id="dT">Invent a card</h3>
+    <p id="dSub">You lost the round. Create a new card for your hand and decide how it fares against every card in play.</p>
+    <div class="top">
+      <div>
+        <label for="fName">Name</label>
+        <input type="text" id="fName" maxlength="14" placeholder="e.g. Lava">
+        <label for="fVerb">What it does when it wins</label>
+        <input type="text" id="fVerb" maxlength="14" placeholder="e.g. melts">
+      </div>
+      <div class="prev" id="prev"></div>
+    </div>
+    <label>Symbol</label>
+    <div class="pick" id="icons"></div>
+    <label>Colour</label>
+    <div class="pick" id="cols"></div>
+    <label>Against each card</label>
+    <div id="rels"></div>
+    <div class="power" id="power"></div>
+    <div class="row"><button class="btn pri" id="saveCard">Add to my hand</button><button class="btn" id="randCard">Surprise me</button></div>
+  </div>
+</div>
+
+<script>
+{
+const TARGET=7;
+const ICONS=['🔥','💧','⚡','🌪️','🧊','🌋','🐉','👻','🧲','🌳','🪨','🧽','🕳️','⏳','🌙','☀️','🦈','🐍','🍄','🛡️','🗡️','💣','🎸','🧨'];
+const COLS=['#e0452b','#2f7fd1','#2e9c5c','#c28a12','#8b4fc9','#d1478f','#1f9aa6','#4a4a4a'];
+const AI_IDEAS=[['Dragon','🐉','scorches'],['Tsunami','🌊','drowns'],['Lightning','⚡','zaps'],['Magnet','🧲','yanks'],['Ghost','👻','haunts'],['Black Hole','🕳️','swallows'],['Sponge','🧽','absorbs'],['Ice','🧊','freezes'],['Tornado','🌪️','flings'],['Volcano','🌋','buries'],['Shark','🦈','chomps'],['Snake','🐍','bites'],['Shield','🛡️','blocks'],['Time','⏳','erases'],['Moon','🌙','eclipses'],['Bomb','💣','blasts'],['Guitar','🎸','serenades'],['Mushroom','🍄','spores']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S,busy=false,draft=null;
+
+function fresh(aiInv){
+  return {cards:[
+    {id:'r',name:'Rock',icon:'✊',verb:'crushes',col:'#7a6f62',own:'base'},
+    {id:'p',name:'Paper',icon:'✋',verb:'covers',col:'#2f7fd1',own:'base'},
+    {id:'s',name:'Scissors',icon:'✌️',verb:'cut',col:'#e0452b',own:'base'}],
+    beats:{r:['s'],p:['r'],s:['p']},hand:['r','p','s'],ai:['r','p','s'],sp:0,sa:0,log:[],hist:{},aiInv:aiInv!==false,n:0,over:false};
+}
+function save(){try{localStorage.setItem('rpi-v1',JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem('rpi-v1'));if(v&&v.cards)return v}catch(e){}return null}
+const card=id=>S.cards.find(c=>c.id===id);
+const rel=(a,b)=>(S.beats[a]||[]).includes(b)?1:(S.beats[b]||[]).includes(a)?-1:0;
+
+function cardHTML(c,tag='div',extra=''){
+  const own=c.own==='you'?'YOURS':c.own==='ai'?'RIVAL':'';
+  return `<${tag} class="card" style="--c:${esc(c.col)}" ${extra}><span class="own">${own}</span><span class="ic">${esc(c.icon)}</span><span class="nm">${esc(c.name)}</span></${tag}>`;
+}
+function render(){
+  $('sp').textContent=S.sp;$('sa').textContent=S.sa;
+  $('hand').innerHTML=S.hand.map(id=>cardHTML(card(id),'button',`data-id="${esc(id)}" ${busy||S.over?'disabled':''} aria-label="Play ${esc(card(id).name)}"`)).join('');
+  $('aiToggle').textContent='Rival invents too: '+(S.aiInv?'on':'off');
+  $('aiToggle').setAttribute('aria-pressed',S.aiInv);
+  $('rules').innerHTML=S.cards.map(c=>{
+    const w=S.cards.filter(o=>rel(c.id,o.id)===1).map(o=>esc(o.name));
+    const l=S.cards.filter(o=>rel(c.id,o.id)===-1).map(o=>esc(o.name));
+    const who=c.own==='you'?'your card':c.own==='ai'?'rival’s card':'both hands';
+    return `<div class="rule"><span class="ic">${esc(c.icon)}</span><div><b>${esc(c.name)}</b> <em>· ${who}</em><br>${esc(c.verb)}: ${w.join(', ')||'nothing'}<br><em>loses to: ${l.join(', ')||'nothing'}</em></div></div>`;
+  }).join('');
+  $('log').innerHTML=S.log.length?S.log.slice().reverse().map(e=>`<div><span class="dot" style="background:${e.r>0?'var(--win)':e.r<0?'var(--acc)':'#999'}"></span>${esc(e.t)}</div>`).join(''):'<p class="empty">No rounds yet.</p>';
+}
+
+function aiPick(){
+  // favours a counter to the card you play most, otherwise random
+  const fav=Object.entries(S.hist).sort((a,b)=>b[1]-a[1])[0];
+  if(fav&&Math.random()<0.5){
+    const counters=S.ai.filter(id=>rel(id,fav[0])===1);
+    if(counters.length)return counters[Math.floor(Math.random()*counters.length)];
+  }
+  return S.ai[Math.floor(Math.random()*S.ai.length)];
+}
+
+function play(pid){
+  if(busy||S.over)return;busy=true;
+  S.hist[pid]=(S.hist[pid]||0)+1;
+  const aid=aiPick(),p=card(pid),a=card(aid),r=rel(pid,aid);
+  $('pSlot').innerHTML=cardHTML(p);
+  $('aSlot').innerHTML='<div class="card back"></div>';
+  $('msg').innerHTML='…';
+  render();
+  setTimeout(()=>{
+    $('aSlot').innerHTML=cardHTML(a);$('aSlot').firstChild.classList.add('flip');
+    let t;
+    if(r>0){S.sp++;t=`${p.name} ${p.verb} ${a.name}`}
+    else if(r<0){S.sa++;t=`${a.name} ${a.verb} ${p.name}`}
+    else t=`${p.name} and ${a.name} — no effect`;
+    S.n++;S.log.push({t:`R${S.n}: ${t}`,r});if(S.log.length>40)S.log.shift();
+    const head=r>0?'<strong class="w">You win the round</strong>':r<0?'<strong class="l">You lose the round</strong>':'<strong>Tie</strong>';
+    $('msg').innerHTML=head+esc(t);
+    if(S.sp>=TARGET||S.sa>=TARGET){
+      S.over=true;
+      $('msg').innerHTML=(S.sp>=TARGET?'<strong class="w">You win the game!</strong>':'<strong class="l">Rival wins the game</strong>')+esc(t)+'<br>Tap New game to play again.';
+      busy=false;save();render();return;
+    }
+    if(r>0&&S.aiInv){const c=aiInvent(pid);$('msg').innerHTML+=`<br>Rival invented <b>${esc(c.icon)} ${esc(c.name)}</b>, it ${esc(c.verb)} ${esc(p.name)}.`}
+    busy=false;save();render();
+    if(r<0)setTimeout(()=>openInvent(a),550);
+  },650);
+}
+
+// balance: a card can't beat more than one card above what it loses to
+const ok=(w,l)=>w>=1&&l>=1&&w<=l+1;
+
+function aiInvent(revengeOn){
+  const used=new Set(S.cards.map(c=>c.name));
+  let idea=AI_IDEAS.find(i=>!used.has(i[0])&&Math.random()<0.5)||AI_IDEAS.find(i=>!used.has(i[0]))||['Thing '+S.cards.length,'❓','beats'];
+  const id='c'+Date.now().toString(36)+Math.floor(Math.random()*99);
+  const others=S.cards.map(c=>c.id);let w,l,map;
+  for(let k=0;k<200;k++){
+    map={};w=0;l=0;
+    for(const o of others){const v=o===revengeOn?1:[1,0,-1][Math.floor(Math.random()*3)];map[o]=v;v>0?w++:v<0?l++:0}
+    if(ok(w,l))break;
+  }
+  if(!ok(w,l)){for(const o of others){if(o!==revengeOn&&map[o]!==-1&&!ok(w,l)){if(map[o]===1)w--;map[o]=-1;l++}}}
+  addCard({id,name:idea[0],icon:idea[1],verb:idea[2],col:COLS[Math.floor(Math.random()*COLS.length)],own:'ai'},map);
+  S.ai.push(id);return card(id);
+}
+function addCard(c,map){
+  S.cards.push(c);S.beats[c.id]=[];
+  for(const [o,v] of Object.entries(map)){if(v>0)S.beats[c.id].push(o);else if(v<0)S.beats[o].push(c.id)}
+}
+
+function openInvent(beater){
+  draft={name:'',verb:'',icon:ICONS[0],col:COLS[0],map:{},beater:beater.id};
+  S.cards.forEach(c=>draft.map[c.id]=c.id===beater.id?1:0);
+  // default one loss so the card is valid from the start
+  const other=S.cards.find(c=>c.id!==beater.id&&rel(beater.id,c.id)!==0)||S.cards.find(c=>c.id!==beater.id);
+  if(other)draft.map[other.id]=-1;
+  $('fName').value='';$('fVerb').value='';
+  $('dSub').textContent=`${beater.name} beat you. Create a new card for your hand and set how it fares against every card in play. Tip: make it beat ${beater.name}.`;
+  $('icons').innerHTML=ICONS.map(i=>`<button type="button" data-i="${esc(i)}" aria-label="Symbol ${esc(i)}">${esc(i)}</button>`).join('');
+  $('cols').innerHTML=COLS.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');
+  drawDraft();$('ov').classList.add('on');setTimeout(()=>$('fName').focus(),50);
+}
+function drawDraft(){
+  for(const b of $('icons').children)b.classList.toggle('on',b.dataset.i===draft.icon);
+  for(const b of $('cols').children)b.classList.toggle('on',b.dataset.c===draft.col);
+  $('prev').innerHTML=cardHTML({name:draft.name||'New card',icon:draft.icon,col:draft.col,own:'you'});
+  $('rels').innerHTML=S.cards.map(c=>{const v=draft.map[c.id];
+    return `<div class="rel"><span class="n">${esc(c.icon)} ${esc(c.name)}</span><div class="seg" data-id="${esc(c.id)}">${[[1,'Beats'],[0,'Ties'],[-1,'Loses']].map(([k,t])=>`<button type="button" data-v="${k}" class="${v===k?'on':''}" aria-pressed="${v===k}">${t}</button>`).join('')}</div></div>`}).join('');
+  const vals=Object.values(draft.map),w=vals.filter(v=>v>0).length,l=vals.filter(v=>v<0).length;
+  const good=ok(w,l),named=draft.name.trim()&&draft.verb.trim();
+  const p=$('power');p.classList.toggle('bad',!good);
+  p.textContent=`Beats ${w} · loses to ${l}. `+(good?'Balanced — fair card.':w<1?'It needs to beat at least one card.':l<1?'Every card needs a weakness: make it lose to at least one.':`Too strong: it can beat at most ${l+1} while it loses to ${l}.`);
+  $('saveCard').disabled=!(good&&named);
+}
+$('fName').addEventListener('input',e=>{draft.name=e.target.value;drawDraft()});
+$('fVerb').addEventListener('input',e=>{draft.verb=e.target.value;drawDraft()});
+$('icons').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.icon=b.dataset.i;drawDraft()}});
+$('cols').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.col=b.dataset.c;drawDraft()}});
+$('rels').addEventListener('click',e=>{const b=e.target.closest('button'),s=e.target.closest('.seg');if(b&&s){draft.map[s.dataset.id]=+b.dataset.v;drawDraft()}});
+$('randCard').addEventListener('click',()=>{
+  const used=new Set(S.cards.map(c=>c.name)),pool=AI_IDEAS.filter(i=>!used.has(i[0]));
+  const i=pool[Math.floor(Math.random()*pool.length)]||['Mystery','❓','outwits'];
+  draft.name=i[0];draft.verb=i[2];draft.icon=ICONS.includes(i[1])?i[1]:ICONS[Math.floor(Math.random()*ICONS.length)];
+  $('fName').value=draft.name;$('fVerb').value=draft.verb;drawDraft();
+});
+$('saveCard').addEventListener('click',()=>{
+  const id='u'+Date.now().toString(36);
+  addCard({id,name:draft.name.trim(),icon:draft.icon,verb:draft.verb.trim(),col:draft.col,own:'you'},draft.map);
+  S.hand.push(id);$('ov').classList.remove('on');
+  $('msg').innerHTML=`<strong>New card: ${esc(draft.icon)} ${esc(draft.name.trim())}</strong>It's in your hand. Pick your next card.`;
+  save();render();
+});
+
+$('hand').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)play(b.dataset.id)});
+$('newBtn').addEventListener('click',()=>{S=fresh(S.aiInv);$('pSlot').innerHTML='';$('aSlot').innerHTML='';$('msg').innerHTML='New game. Pick a card. First to 7 wins.';save();render()});
+$('aiToggle').addEventListener('click',()=>{S.aiInv=!S.aiInv;save();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on')&&!$('saveCard').disabled)$('saveCard').click()});
+
+S=load()||fresh();render();
+}
+</script>
+</body>
+</html>
