@@ -141,7 +141,7 @@ var ENTRIES = [
     status: 'done',
     tags:   ['TabletopRTS', 'Youtube'],
     desc:   'First actually battleTest 4VS Ai free for all',
-	youtube: 'Fbwh0HPVfIs'
+    youtube: 'Fbwh0HPVfIs'
   },
   {
     date:   '20 July 2026',
@@ -284,6 +284,8 @@ document.getElementById('tlWrap').addEventListener('click', function(e) {
   iframe.src = 'https://www.youtube.com/embed/' + id + '?autoplay=1';
   iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
   iframe.allowFullscreen = true;
+  // YouTube needs to see which site is embedding it, or it shows Error 153
+  iframe.referrerPolicy = 'strict-origin-when-cross-origin';
   wrap.innerHTML = '';
   wrap.appendChild(iframe);
 });
