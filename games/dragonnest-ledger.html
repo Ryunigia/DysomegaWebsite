@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dragon Nest Ledger</title>
+<style>
+:root{--bg:#e9edf4;--sf:#fbfaf6;--tx:#1d2233;--mu:#69728a;--bd:#cfd5e3;--ac:#a8741a;--acx:#fff;--ok:#2a7a4b;--okbg:#d9eee1;--hl:#eef0f6;
+--g1:rgba(230,130,60,.16);--g2:rgba(70,140,210,.18);--g3:#eef1f8;--g4:#e6dfcf;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1424;--sf:#141c30;--tx:#e9e4d4;--mu:#8e9ab3;--bd:#2b3856;--ac:#d9a441;--acx:#1a1405;--ok:#6fcf93;--okbg:#17372a;--hl:#1b2540;--g1:rgba(235,120,50,.20);--g2:rgba(60,130,200,.22);--g3:#0c1424;--g4:#170f2b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1424;--sf:#141c30;--tx:#e9e4d4;--mu:#8e9ab3;--bd:#2b3856;--ac:#d9a441;--acx:#1a1405;--ok:#6fcf93;--okbg:#17372a;--hl:#1b2540;--g1:rgba(235,120,50,.20);--g2:rgba(60,130,200,.22);--g3:#0c1424;--g4:#170f2b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px);min-height:100%}
+body{margin:0;min-height:100vh;color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px;
+background:radial-gradient(ellipse 60% 40% at 10% 0%,var(--g1),transparent),radial-gradient(ellipse 60% 45% at 95% 5%,var(--g2),transparent),linear-gradient(180deg,var(--g3),var(--g4)) fixed,var(--bg)}
+h1{font-size:22px;margin:0 0 10px;letter-spacing:.04em;color:var(--ac);text-transform:uppercase}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:6px 9px}
+input,select{min-width:0}
+button{cursor:pointer}
+button:hover{border-color:var(--ac)}
+.pri{background:var(--ac);border-color:var(--ac);color:var(--acx);font-weight:600}
+.big{font-weight:700;padding:9px 16px;margin-left:auto}
+.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:8px;background:var(--sf)}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--bd);border-right:1px solid var(--bd);padding:6px 8px;text-align:center;white-space:nowrap}
+th:last-child,td:last-child{border-right:0}
+tr:last-child td{border-bottom:0}
+th{background:var(--hl);font-weight:600;vertical-align:top}
+th small{display:block;color:var(--mu);font-weight:400;font-size:11px}
+th button{border:0;background:none;padding:0;font-weight:600}
+.ch{text-align:left;min-width:150px;width:1%;cursor:pointer}
+.ch:hover{background:var(--hl)}
+.ch b{display:block}.ch span{color:var(--mu);font-size:12px}.ch i{font-style:normal;font-weight:600}
+.cell{min-width:64px;cursor:pointer;user-select:none;font-weight:600;color:var(--mu)}
+.cell:hover{background:var(--hl)}
+.cell.p{color:var(--tx)}
+.cell.d{background:var(--okbg);color:var(--ok)}
+.empty{color:var(--mu);padding:24px;text-align:center}
+.dhc{width:1%;padding:0 8px;cursor:grab;color:var(--mu);touch-action:none;user-select:none;font-size:16px;letter-spacing:-3px}
+.dhc:hover{color:var(--ac)}
+.cr{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--bd);border-radius:7px;background:var(--hl);margin-bottom:5px}
+.cr input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
+.cr span{flex:1;font-size:13px;font-weight:600}
+.cr em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ac)}
+.cr.on em{color:var(--ok)}
+.cr button{padding:2px 7px;border:0;background:none;color:var(--mu)}
+.ovt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ovt button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+.vl{display:flex;flex-wrap:wrap;gap:6px}
+.vr{flex:none;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--bd);border-left:4px solid var(--cc,var(--bd));border-radius:7px;padding:6px 9px;background:var(--hl)}
+.vr b{color:var(--cc,var(--tx));font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr.cl{opacity:.6}
+.vb{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.vb.v{color:var(--acx);background:var(--ac);padding:2px 8px;border-radius:10px}
+.vb.c{color:var(--mu);font-weight:600}
+.dhh{display:block;cursor:grab;color:var(--mu);touch-action:none;user-select:none;line-height:10px;font-size:16px;margin-bottom:3px}
+.dhh:hover{color:var(--ac)}
+th.cdragging{opacity:.45}
+th.cover-l{box-shadow:inset 4px 0 0 var(--ac)}
+th.cover-r{box-shadow:inset -4px 0 0 var(--ac)}
+tr.dragging{opacity:.45}
+tr.over-top td{box-shadow:inset 0 3px 0 var(--ac)}
+tr.over-bot td{box-shadow:inset 0 -3px 0 var(--ac)}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:var(--sf);border-left:1px solid var(--bd);padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(105%);transition:transform .2s;overflow:auto;z-index:5;display:flex;flex-direction:column;gap:8px}
+aside.o{transform:none}
+aside label{font-size:12px;color:var(--mu)}
+aside textarea{min-height:90px;resize:vertical;width:100%}
+aside input{width:100%}
+.gh{display:flex;justify-content:space-between;align-items:baseline;margin-top:4px}
+.gb{display:flex;gap:1px;height:10px;margin-top:5px;width:150px;border-radius:4px;overflow:hidden}
+.ge{display:flex;gap:2px;height:4px;margin-top:2px;width:110px}
+.ge i{flex:1;border-radius:2px}
+#gbar .ge{gap:3px;width:auto}
+.oc .ge{width:100%}
+.gb i{flex:1;border-radius:2px;background:var(--bd);opacity:.5}
+dialog#od{width:min(780px,96vw);max-width:none}
+.og{display:flex;flex-direction:column;gap:8px}
+.orow{display:grid;gap:8px}
+.orank+.orank{border-top:2px solid var(--bd);padding-top:8px}
+.olab{flex:none;width:22px;text-align:center;font-size:15px;font-weight:700;color:var(--ac);padding-top:5px}
+.orank{display:flex;gap:8px;align-items:flex-start}
+.orank>.orow,.orank>.vl{flex:1;min-width:0}
+tr.rk select{margin-left:12px;font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;padding:1px 4px}
+tr.rk td{background:var(--hl);color:var(--ac);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:4px 10px;border-top:3px solid var(--ac)}
+.oc{--pc:var(--hl);border:1px solid var(--bd);border-left:4px solid var(--cc,var(--bd));border-radius:7px;padding:7px 8px;background:var(--hl);min-width:0}
+.oc b{display:block;font-size:13px;color:var(--cc,var(--tx));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc .gb{width:100%;margin-top:6px}
+#gbar .gb{gap:2px;height:17px;width:auto;border-radius:5px}
+.gb i{font-style:normal}
+.gb i.f{font-size:8px;letter-spacing:-.4px;font-weight:600;line-height:10px;text-align:center;color:var(--pc,var(--sf));text-shadow:none;overflow:hidden;white-space:nowrap}
+#gbar .gb i.f{font-size:11px;letter-spacing:-.3px;line-height:17px}#gbar .gb i,.gb i{border-radius:0}
+.gb i.f{opacity:1;box-shadow:inset 0 -2px 0 #0003}
+.gl,.g{display:grid;grid-template-columns:82px 1fr 56px 56px;gap:6px;align-items:center}
+.gl{font-size:11px;color:var(--mu);padding:0 8px 0 12px}
+.g{padding:5px 8px;border:1px solid var(--bd);border-left:4px solid var(--rc,var(--bd));border-radius:7px;background:var(--hl);margin-bottom:5px}
+.g span{font-size:13px;font-weight:600}
+.g select,.g input{padding:4px 6px;width:100%}
+.g select{color:var(--rc,var(--tx));font-weight:600}
+.btn{font:inherit;border:1px solid var(--bd);border-radius:6px;padding:6px 9px;background:var(--sf);cursor:pointer;display:inline-block}
+.btn:hover{border-color:var(--ac)}
+dialog{background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:10px;max-width:min(420px,94vw)}
+dialog::backdrop{background:#0008}
+dialog form,.col{display:flex;flex-direction:column;gap:8px}
+dialog textarea{min-height:160px;width:100%}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.tip{color:var(--mu);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>Dragon Nest Ledger</h1>
+<div class="bar">
+  <input id="cn" placeholder="Character name" size="14">
+  <input id="cc" placeholder="Class" size="14"><input id="ccol" type="color" value="#d9a441" title="Character color" style="padding:2px;width:38px;height:32px">
+  <select id="crk" title="Rank"><option value="1">Rank 1</option><option value="2">Rank 2</option><option value="3">Rank 3</option></select>
+  <button id="addc" class="pri">+ Character</button>
+  <button id="addcol">+ Content</button>
+  <button id="ov">Overview</button>
+  <button id="mx">Max levels</button>
+  <button id="bk">Export / Import</button>
+  <button id="rd">Reset daily</button>
+  <button id="ra" class="big pri">RESET ALL</button>
+</div>
+<div class="wrap"><table id="t"></table></div>
+<div class="tip">Click a cell to add 1 (wraps to 0 after max) · right-click or shift-click to subtract · click a content header to edit it · click a character for gear and notes</div>
+
+<aside id="pn">
+  <div class="row" style="justify-content:space-between"><b id="ptitle">Character</b><button id="px">Close</button></div>
+  <label>Name</label><input id="pname">
+  <label>Class</label><input id="pcls"><label>Color</label><input id="pcol" type="color" style="padding:2px;height:34px"><label>Rank</label><select id="prk"><option value="1">Rank 1</option><option value="2">Rank 2</option><option value="3">Rank 3</option></select>
+  <div class="gh"><b>Equipment</b><span id="gsum" class="tip" style="margin:0"></span></div>
+  <div id="gbar"></div>
+  <div class="g" style="--rc:var(--ac)"><span>Quick fill</span><select id="qr"><option value="normal">Normal</option><option value="magic">Magic</option><option value="rare">Rare</option><option value="epic" selected>Epic</option><option value="unique">Unique</option><option value="legendary">Legendary</option></select><input id="ql" type="number" min="0" value="90" placeholder="Lv"><input id="qe" type="number" min="0" placeholder="+"></div>
+  <button id="qb" class="pri">Fill all slots with this</button>
+  <div class="gl"><span>Slot</span><span>Rarity</span><span>Level</span><span>Enh. +</span></div>
+  <div id="gear"></div>
+  <div class="gh" style="margin-top:6px"><b>Clears</b><span class="tip" style="margin:0">unticked = no clear</span></div>
+  <div id="clr"></div>
+  <div class="row" style="justify-content:stretch;flex-wrap:nowrap"><input id="ngoal" placeholder="New goal, e.g. Nest X" style="flex:1"><button id="ngadd">Add goal</button></div>
+  <label>Notes</label><textarea id="pno" placeholder="Skill build, what to farm, reminders…"></textarea>
+  <button id="pdel">Delete character</button>
+</aside>
+
+<dialog id="cd"><form method="dialog" onsubmit="return false" class="col">
+  <b id="cdt">Content</b>
+  <label>Name <input id="cname" placeholder="e.g. Daily quests, Nest: Manticore"></label>
+  <label>Completions allowed per reset <input id="cmax" type="number" min="1" value="1"></label>
+  <label>Resets <select id="crs"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></label>
+  <div style="display:flex;gap:8px;align-items:center">Color <input id="ccol2" type="color" value="#d9a441" style="padding:2px;width:44px;height:32px"><label><input id="cuse" type="checkbox"> use color</label></div>
+  <div class="row"><button id="cdel">Delete</button><button id="ccan">Cancel</button><button id="csv" class="pri">Save</button></div>
+</form></dialog>
+
+<dialog id="md"><div class="col">
+  <b>Max level per rarity</b>
+  <span class="tip" style="margin:0">Set the highest gear level for each rarity. Gear below that level shows a darker shade of its rarity color. Leave blank for no max.</span>
+  <div id="mg"></div>
+  <div class="row"><button id="mclose" class="pri">Done</button></div>
+</div></dialog>
+
+<dialog id="od"><div class="col">
+  <div class="row" style="justify-content:space-between;align-items:center"><b>Class overview</b><button id="ox">Close</button></div>
+  <div class="ovt"><button id="ovg" class="on">Gear</button><button id="ovv">Clears</button><select id="ovgoal" hidden></select></div>
+  <div id="og" class="og"></div>
+</div></dialog>
+
+<dialog id="bd"><div class="col">
+  <b>Export / import all data</b>
+  <span class="tip" style="margin:0">Export: press Copy and paste the text into a file to keep. Import: paste saved text here or pick a file, then Load. Loading replaces everything currently in the ledger.</span>
+  <textarea id="btx"></textarea>
+  <span id="bst" class="tip" style="margin:0;min-height:1.2em"></span>
+  <div class="row"><label><input id="bfile" type="file" accept=".json,.txt,application/json,text/plain" hidden><span class="btn">Load from file…</span></label><button id="bcopy">Copy export</button><button id="bld" class="pri">Load pasted text</button><button id="bcan">Close</button></div>
+</div></dialog>
+
+<script>
+const $=s=>document.querySelector(s), uid=()=>Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='dn-ledger-v1';
+const SLOTS=['Helmet','Upper body','Lower body','Gloves','Shoes','Weapon 1','Weapon 2','Necklace','Earring','Ring 1','Ring 2'];
+function fillRank(sel,val){const m=Math.max(3,...S.rows.map(r=>r.rank))+1;
+  if(sel.options.length!==m||val!==undefined){const v=val!==undefined?val:(+sel.value||1);
+    sel.innerHTML=Array.from({length:m},(_,i)=>`<option value="${i+1}">Rank ${i+1}</option>`).join('');sel.value=v}}
+const sortRows=()=>{S.rows.sort((a,b)=>a.rank-b.rank)};
+const NOENH=['Necklace','Earring','Ring 1','Ring 2'];
+const clsColor=r=>r.color||'#7a8499';
+
+function load(){let d=null;try{const j=localStorage.getItem(KEY);if(j)d=JSON.parse(j)}catch(e){}
+  d=d||{cols:[{id:'a',name:'Daily Quests',max:1,reset:'daily'},{id:'b',name:'Nest',max:2,reset:'weekly'}],rows:[],prog:{}};
+  return norm(d)}
+let S=load(), editCol=null, openRow=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cnt=(r,c)=>S.prog[r+'|'+c]||0;
+const RAR=['normal','magic','rare','epic','unique','legendary'];
+const RN={normal:'Normal',magic:'Magic',rare:'Rare',epic:'Epic',unique:'Unique',legendary:'Legendary'};
+const RC={normal:'#b8bcc6',magic:'#4fc46a',rare:'#3b8de0',epic:'#f0842c',unique:'#a560e8',legendary:'#e03a3a'};
+const ORDER=[...RAR].reverse(), rank=x=>x?ORDER.indexOf(x):99;
+const counts=r=>{const c={};SLOTS.forEach(s=>{const x=(r.gear[s]||{}).rar;if(x)c[x]=(c[x]||0)+1});return ORDER.filter(k=>c[k]).map(k=>c[k]+' '+RN[k]).join(' · ')};
+const isLow=(rar,lvl)=>{const m=parseFloat(S.maxLvl&&S.maxLvl[rar]);return rar&&m>0&&lvl!==''&&lvl!=null&&!isNaN(lvl)&&Number(lvl)<m};
+const rcol=(rar,lvl)=>!rar?'var(--bd)':isLow(rar,lvl)?`color-mix(in srgb,${RC[rar]} 55%,#000)`:RC[rar];
+const enhOf=(r,sl)=>NOENH.includes(sl)?0:(Number((r.gear[sl]||{}).enh)||0);
+const enhSummary=r=>{const c=[0,0,0,0];SLOTS.forEach(sl=>{const e=enhOf(r,sl);if(e>=12)c[0]++;else if(e>=10)c[1]++;else if(e>=8)c[2]++;else if(e>=6)c[3]++});
+  return [c[0]?'+12: '+c[0]:'',c[1]?'+10 to +11: '+c[1]:'',c[2]?'+8 to +9: '+c[2]:'',c[3]?'+6 to +7: '+c[3]:''].filter(Boolean).join(' · ')};
+const ring=()=>'';
+const ROM=e=>e>=12?'XII':e>=9?['IX','X','XI'][e-9]:'';
+const gbar=r=>{const a=SLOTS.map(sl=>{const g=r.gear[sl]||{};return {sl,x:g.rar||'',low:isLow(g.rar,g.lvl),e:enhOf(r,sl),lv:g.lvl}});
+  const es=enhSummary(r),tt=(counts(r)||'No gear set')+(es?' | Enhance: '+es:'');
+  const tip=o=>esc(o.sl+': '+(o.x?RN[o.x]+(o.lv?' Lv '+o.lv:'')+(o.e?' +'+o.e:''):'empty'));
+  return `<div class="gw" title="${tt}"><div class="gb">${a.map(o=>o.x?`<i class="f" title="${tip(o)}" style="background:${rcol(o.x,o.low?-1:1e9)};${ring(o.e)}">${ROM(o.e)}</i>`:`<i title="${tip(o)}"></i>`).join('')}</div></div>`};
+function norm(d){const REN={Weapon:'Weapon 1',Chest:'Upper body',Legs:'Lower body',Boots:'Shoes'};d.rows.forEach(r=>{r.rank=Number.isInteger(+r.rank)&&+r.rank>=1?+r.rank:1;r.cleared=r.cleared||{};r.gear=r.gear||{};Object.keys(REN).forEach(k=>{if(r.gear[k]){if(!r.gear[REN[k]])r.gear[REN[k]]=r.gear[k];delete r.gear[k]}});if(r.eq){r.notes='Equipment: '+r.eq+(r.notes?'\n'+r.notes:'');delete r.eq}
+  SLOTS.forEach(s=>{const g=r.gear[s];if(g&&g.rar===undefined)r.gear[s]={rar:'',lvl:'',enh:g.lvl||''}})});d.prog=d.prog||{};d.maxLvl=d.maxLvl||{};d.goals=Array.isArray(d.goals)?d.goals:[];d.rows.sort((a,b)=>a.rank-b.rank);return d}
+
+function render(){
+  let h='<thead><tr><th style="width:1%"></th><th style="text-align:left">Character</th>';
+  S.cols.forEach(c=>{h+=`<th data-cid="${c.id}"${c.color?` style="border-top:4px solid ${c.color};background:color-mix(in srgb,${c.color} 22%,var(--hl))"`:''}><span class="dhh" title="Drag to reorder">⋯</span><button data-col="${c.id}">${esc(c.name)}</button><small>max ${c.max} · ${c.reset}</small></th>`});
+  h+='</tr></thead><tbody>';
+  if(!S.rows.length) h+=`<tr><td class="empty" colspan="${S.cols.length+2}">No characters yet. Add one above.</td></tr>`;
+  let prk=null;const multi=new Set(S.rows.map(r=>r.rank)).size>1;
+  S.rows.forEach(r=>{if(multi&&r.rank!==prk)h+=`<tr class="rk"><td colspan="${S.cols.length+2}">Rank ${r.rank}<select class="rkmv" data-from="${r.rank}" title="Move everyone in this rank"><option value="">Move all to…</option>${Array.from({length:Math.max(3,...S.rows.map(x=>x.rank))+1},(_,i)=>i+1).filter(n=>n!==r.rank).map(n=>`<option value="${n}">Rank ${n}</option>`).join('')}</select></td></tr>`;prk=r.rank;
+    const done=S.cols.filter(c=>cnt(r.id,c.id)>=c.max).length,col=clsColor(r);
+    h+=`<tr data-id="${r.id}"><td class="dhc" title="Drag to reorder">⋮⋮</td><td class="ch" data-row="${r.id}" style="border-left:5px solid ${col}"><b>${esc(r.name||'Unnamed')}</b><span><i style="color:${col}">${esc(r.cls)}</i> · ${done}/${S.cols.length} done</span>${gbar(r)}</td>`;
+    S.cols.forEach(c=>{const n=cnt(r.id,c.id);
+      h+=`<td class="cell ${n>=c.max?'d':n>0?'p':''}"${c.color&&n<c.max?` style="background:color-mix(in srgb,${c.color} 16%,transparent)"`:''} data-r="${r.id}" data-c="${c.id}">${n>=c.max?'✓ ':''}${n}/${c.max}</td>`});
+    h+='</tr>';
+  });
+  $('#t').innerHTML=h+'</tbody>';
+  fillRank($('#crk'));
+}
+
+$('#t').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('rkmv')||!t.value)return;
+  const from=+t.dataset.from,to=+t.value;S.rows.forEach(r=>{if(r.rank===from)r.rank=to});sortRows();save();render()});
+$('#t').addEventListener('click',e=>{
+  const cell=e.target.closest('.cell'),colb=e.target.closest('[data-col]'),ch=e.target.closest('[data-row]');
+  if(cell){const k=cell.dataset.r+'|'+cell.dataset.c,c=S.cols.find(x=>x.id===cell.dataset.c),n=cnt(cell.dataset.r,c.id);
+    S.prog[k]=e.shiftKey?Math.max(0,n-1):(n>=c.max?0:n+1);save();render()}
+  else if(colb) openCol(colb.dataset.col);
+  else if(ch) openPanel(ch.dataset.row);
+});
+$('#t').addEventListener('contextmenu',e=>{
+  const cell=e.target.closest('.cell');if(!cell)return;e.preventDefault();
+  const k=cell.dataset.r+'|'+cell.dataset.c;S.prog[k]=Math.max(0,cnt(cell.dataset.r,cell.dataset.c)-1);save();render()});
+
+$('#addc').onclick=()=>{const n=$('#cn').value.trim(),c=$('#cc').value.trim();if(!n&&!c)return;
+  S.rows.push({id:uid(),name:n,cls:c,color:$('#ccol').value,rank:+$('#crk').value||1,gear:{},notes:''}),sortRows();$('#cn').value='';$('#cc').value='';save();render()};
+$('#cn').onkeydown=$('#cc').onkeydown=e=>{if(e.key==='Enter')$('#addc').click()};
+
+function openCol(id){editCol=id;const c=S.cols.find(x=>x.id===id)||{name:'',max:1,reset:'weekly'};
+  $('#cdt').textContent=id?'Edit content':'Add content';$('#cname').value=c.name;$('#cmax').value=c.max;$('#crs').value=c.reset;$('#cuse').checked=!!c.color;$('#ccol2').value=c.color||'#d9a441';
+  $('#cdel').style.display=id?'':'none';$('#cd').showModal();$('#cname').focus()}
+$('#addcol').onclick=()=>openCol(null);
+$('#ccan').onclick=()=>$('#cd').close();
+$('#ccol2').oninput=()=>{$('#cuse').checked=true};
+$('#csv').onclick=()=>{const name=$('#cname').value.trim()||'Content',max=Math.max(1,parseInt($('#cmax').value)||1),reset=$('#crs').value,color=$('#cuse').checked?$('#ccol2').value:null;
+  if(editCol){Object.assign(S.cols.find(x=>x.id===editCol),{name,max,reset,color})}else S.cols.push({id:uid(),name,max,reset,color});
+  save();render();$('#cd').close()};
+$('#cdel').onclick=()=>{S.cols=S.cols.filter(x=>x.id!==editCol);save();render();$('#cd').close()};
+
+let armed={};
+function armed2(btn,label,fn){btn.onclick=()=>{if(armed[btn.id]){clearTimeout(armed[btn.id]);armed[btn.id]=0;btn.textContent=label;fn()}
+  else{btn.textContent='Click again to confirm';armed[btn.id]=setTimeout(()=>{armed[btn.id]=0;btn.textContent=label},3000)}}}
+armed2($('#ra'),'RESET ALL',()=>{S.prog={};save();render()});
+armed2($('#rd'),'Reset daily',()=>{const d=new Set(S.cols.filter(c=>c.reset==='daily').map(c=>c.id));
+  Object.keys(S.prog).forEach(k=>{if(d.has(k.split('|')[1]))delete S.prog[k]});save();render()});
+
+const cur=()=>S.rows.find(x=>x.id===openRow);
+function sum(){const r=cur();
+  const avg=f=>{const v=SLOTS.filter(x=>f!=='enh'||!NOENH.includes(x)).map(x=>(r.gear[x]||{})[f]).filter(x=>x!==''&&x!=null&&!isNaN(x)).map(Number);return v.length?Math.round(v.reduce((p,q)=>p+q,0)/v.length*10)/10:null};
+  const l=avg('lvl'),e=avg('enh');
+  $('#gsum').textContent=[l!=null?'avg Lv '+l:'',e!=null?'avg +'+e:''].filter(Boolean).join(' · ');
+  $('#gbar').innerHTML=gbar(r)+`<div class="tip" style="margin:4px 0 8px">${counts(r)||'No rarity set yet'}${enhSummary(r)?'<br>Enhance: '+enhSummary(r):''}</div>`;
+  $('#ptitle').innerHTML=`<span style="color:${clsColor(r)}">●</span> ${esc(r.name||'Character')}`}
+function openPanel(id){openRow=id;const r=cur();
+  $('#pname').value=r.name;$('#pcls').value=r.cls;$('#pcol').value=r.color||'#7a8499';fillRank($('#prk'),r.rank);$('#pno').value=r.notes||'';
+  $('#gear').innerHTML=SLOTS.map(s=>{const g=r.gear[s]||{};
+    return `<div class="g" style="--rc:${rcol(g.rar,g.lvl)}"><span>${s}</span><select data-s="${s}" data-f="rar"><option value="">—</option>${RAR.map(k=>`<option value="${k}" ${g.rar===k?'selected':''}>${RN[k]}</option>`).join('')}</select><input data-s="${s}" data-f="lvl" type="number" min="0" placeholder="Lv" value="${esc(g.lvl)}">${NOENH.includes(s)?'<span></span>':`<input data-s="${s}" data-f="enh" type="number" min="0" placeholder="+" value="${esc(g.enh)}">`}</div>`}).join('');
+  renderClr();sum();$('#pn').classList.add('o')}
+$('#gear').addEventListener('input',e=>{const t=e.target,r=cur();if(!r||!t.dataset.s)return;
+  const g=r.gear[t.dataset.s]=r.gear[t.dataset.s]||{};g[t.dataset.f]=t.value;
+  if(t.dataset.f==='rar'||t.dataset.f==='lvl')t.closest('.g').style.setProperty('--rc',rcol(g.rar,g.lvl));
+  save();sum();render()});
+const bind=(el,f)=>$(el).oninput=e=>{const r=cur();if(r){r[f]=e.target.value;save();sum();render()}};
+bind('#pname','name');bind('#pcls','cls');bind('#pcol','color');
+$('#prk').oninput=e=>{const r=cur();if(r){r.rank=+e.target.value;sortRows();save();render();fillRank($('#prk'),r.rank)}};bind('#pno','notes');
+$('#px').onclick=()=>$('#pn').classList.remove('o');
+function renderClr(){const r=cur();if(!r)return;$('#clr').innerHTML=S.goals.length?S.goals.map(x=>{const on=!!(r.cleared||{})[x.id];
+  return `<div class="cr${on?' on':''}"><input type="checkbox" data-g="${x.id}" ${on?'checked':''}><span>${esc(x.name)}</span><em>${on?'cleared':'no clear'}</em><button data-d="${x.id}" title="Delete goal">×</button></div>`}).join(''):'<div class="tip" style="margin:0 0 4px">No goals yet. Add one below, e.g. a nest or raid.</div>'}
+$('#clr').addEventListener('change',e=>{const g=e.target.dataset.g,r=cur();if(!g||!r)return;r.cleared=r.cleared||{};
+  if(e.target.checked)r.cleared[g]=true;else delete r.cleared[g];save();renderClr()});
+let delArm=null;
+$('#clr').addEventListener('click',e=>{const d=e.target.dataset.d;if(!d)return;
+  if(delArm===d){S.goals=S.goals.filter(x=>x.id!==d);S.rows.forEach(r=>{if(r.cleared)delete r.cleared[d]});delArm=null;save();renderClr()}
+  else{delArm=d;e.target.textContent='sure?';setTimeout(()=>{if(delArm===d){delArm=null;renderClr()}},3000)}});
+function addGoal(){const n=$('#ngoal').value.trim();if(!n)return;S.goals.push({id:uid(),name:n});$('#ngoal').value='';save();renderClr()}
+$('#ngadd').onclick=addGoal;$('#ngoal').onkeydown=e=>{if(e.key==='Enter')addGoal()};
+$('#qb').onclick=()=>{const r=cur();if(!r)return;SLOTS.forEach(s=>{r.gear[s]={rar:$('#qr').value,lvl:$('#ql').value,enh:NOENH.includes(s)?'':$('#qe').value}});save();openPanel(openRow);render()};
+armed2($('#pdel'),'Delete character',()=>{S.rows=S.rows.filter(x=>x.id!==openRow);
+  Object.keys(S.prog).forEach(k=>{if(k.startsWith(openRow+'|'))delete S.prog[k]});save();render();$('#pn').classList.remove('o')});
+
+let drag=null;
+$('#t').addEventListener('pointerdown',e=>{const h=e.target.closest('.dhc');if(!h)return;const tr=h.closest('tr');
+  drag={id:tr.dataset.id,tr,target:null,after:false};tr.classList.add('dragging');try{h.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+window.addEventListener('pointermove',e=>{if(!drag)return;
+  document.querySelectorAll('#t tr.over-top,#t tr.over-bot').forEach(x=>x.classList.remove('over-top','over-bot'));
+  const el=document.elementFromPoint(e.clientX,e.clientY),tr=el&&el.closest('#t tbody tr[data-id]');
+  if(tr&&tr!==drag.tr){const b=tr.getBoundingClientRect();drag.after=e.clientY>b.top+b.height/2;drag.target=tr.dataset.id;tr.classList.add(drag.after?'over-bot':'over-top')}else drag.target=null});
+function endDrag(){if(!drag)return;const d=drag;drag=null;
+  if(d.target){const i=S.rows.findIndex(r=>r.id===d.id),[m]=S.rows.splice(i,1);const t=S.rows.find(r=>r.id===d.target);if(t)m.rank=t.rank;let j=S.rows.findIndex(r=>r.id===d.target);if(d.after)j++;S.rows.splice(j,0,m);save()}render()}
+window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
+let cdrag=null;
+$('#t').addEventListener('pointerdown',e=>{const h=e.target.closest('.dhh');if(!h)return;const th=h.closest('th');
+  cdrag={id:th.dataset.cid,th,target:null,after:false};th.classList.add('cdragging');try{h.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
+window.addEventListener('pointermove',e=>{if(!cdrag)return;
+  document.querySelectorAll('#t th.cover-l,#t th.cover-r').forEach(x=>x.classList.remove('cover-l','cover-r'));
+  const el=document.elementFromPoint(e.clientX,e.clientY),th=el&&el.closest('#t th[data-cid]');
+  if(th&&th!==cdrag.th){const b=th.getBoundingClientRect();cdrag.after=e.clientX>b.left+b.width/2;cdrag.target=th.dataset.cid;th.classList.add(cdrag.after?'cover-r':'cover-l')}else cdrag.target=null});
+function endCDrag(){if(!cdrag)return;const d=cdrag;cdrag=null;
+  if(d.target){const i=S.cols.findIndex(c=>c.id===d.id),[m]=S.cols.splice(i,1);let j=S.cols.findIndex(c=>c.id===d.target);if(d.after)j++;S.cols.splice(j,0,m);save()}render()}
+window.addEventListener('pointerup',endCDrag);window.addEventListener('pointercancel',endCDrag);
+const bst=m=>$('#bst').textContent=m;
+let ovMode='gear';
+function renderOv(){
+  $('#ovg').classList.toggle('on',ovMode==='gear');$('#ovv').classList.toggle('on',ovMode==='virgin');
+  const gs=$('#ovgoal');gs.hidden=ovMode!=='virgin';
+  const g={};S.rows.forEach(r=>(g[r.rank]=g[r.rank]||[]).push(r));
+  const ks=Object.keys(g).sort((a,b)=>a-b);
+  if(ovMode==='virgin'){
+    if(!S.goals.some(x=>x.id===S.ovGoal))S.ovGoal=S.goals[0]&&S.goals[0].id;
+    gs.innerHTML=S.goals.map(x=>`<option value="${x.id}" ${x.id===S.ovGoal?'selected':''}>${esc(x.name)}</option>`).join('');
+    $('#od').style.width='min(660px,96vw)';
+    if(!S.goals.length){$('#og').innerHTML='<span class="tip">No goals yet. Open a character and add one under Clears.</span>';return}
+    const vc=S.rows.filter(r=>!(r.cleared||{})[S.ovGoal]).length;
+    $('#og').innerHTML=`<div class="tip" style="margin:0"><b>${vc}</b> with no clear, of ${S.rows.length}</div>`+ks.map(k=>`<div class="orank">${ks.length>1?`<div class="olab" title="Rank ${k}">${k}</div>`:''}<div class="vl">${g[k].map(r=>{const c=(r.cleared||{})[S.ovGoal];return `<div class="vr${c?' cl':''}" style="--cc:${clsColor(r)}"><b>${esc(r.cls||r.name||'?')}</b>${c?'<span class="vb c">✓ cleared</span>':'<span class="vb v">no clear</span>'}</div>`}).join('')}</div></div>`).join('');
+    const els=[...$('#og').querySelectorAll('.vr')];
+    els.forEach(e=>e.style.width='max-content');
+    const w=Math.ceil(Math.max(0,...els.map(e=>e.getBoundingClientRect().width)));
+    els.forEach(e=>e.style.width=w+'px');
+    const cols=Math.min(3,Math.max(1,...ks.map(k=>g[k].length)));
+    $('#od').style.width='min('+(cols*(w+6)+72)+'px,96vw)';
+    return}
+  const N=Math.max(3,...ks.map(k=>g[k].length));
+  $('#od').style.width='min('+(N*172+72)+'px,96vw)';
+  $('#og').innerHTML=S.rows.length?ks.map(k=>`<div class="orank">${ks.length>1?`<div class="olab" title="Rank ${k}">${k}</div>`:''}<div class="orow" style="grid-template-columns:repeat(${N},minmax(0,1fr))">${g[k].map(r=>`<div class="oc" style="--cc:${clsColor(r)}"><b>${esc(r.cls||r.name||'?')}</b>${gbar(r)}</div>`).join('')}</div></div>`).join(''):'<span class="tip">No characters yet.</span>'}
+$('#ov').onclick=()=>{$('#od').showModal();renderOv()};
+$('#ovg').onclick=()=>{ovMode='gear';renderOv()};
+$('#ovv').onclick=()=>{ovMode='virgin';renderOv()};
+$('#ovgoal').oninput=e=>{S.ovGoal=e.target.value;save();renderOv()};
+$('#mx').onclick=()=>{
+  $('#mg').innerHTML=RAR.map(k=>`<div class="g" style="--rc:${RC[k]};grid-template-columns:1fr 90px;margin-bottom:5px"><span style="color:${RC[k]}">${RN[k]}</span><input type="number" min="0" data-k="${k}" placeholder="max lvl" value="${esc(S.maxLvl[k])}"></div>`).join('');
+  $('#md').showModal()};
+$('#mg').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;
+  if(e.target.value==='')delete S.maxLvl[k];else S.maxLvl[k]=e.target.value;save();render();if(openRow&&cur())openPanel(openRow)});
+$('#mclose').onclick=()=>$('#md').close();
+$('#ox').onclick=()=>$('#od').close();
+$('#bk').onclick=()=>{$('#btx').value=JSON.stringify(S);bst('');$('#bd').showModal()};
+$('#bcan').onclick=()=>$('#bd').close();
+$('#bcopy').onclick=async()=>{const t=$('#btx');t.value=JSON.stringify(S);let ok=false;
+  try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){}
+  if(!ok){t.select();try{ok=document.execCommand('copy')}catch(e){}}
+  bst(ok?'Copied to clipboard.':'Copy failed. Select the text above and copy it manually.')};
+function importText(txt){try{const d=JSON.parse(txt);if(!Array.isArray(d.cols)||!Array.isArray(d.rows))throw 0;
+  S=norm({prog:{},...d});save();render();$('#pn').classList.remove('o');bst('Loaded '+S.rows.length+' characters and '+S.cols.length+' content columns.')}
+  catch(e){bst('That does not look like valid ledger data.')}}
+$('#bld').onclick=()=>importText($('#btx').value);
+$('#bfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{$('#btx').value=rd.result;importText(rd.result)};rd.readAsText(f);e.target.value=''};
+render();
+</script>
+</body>
+</html>
