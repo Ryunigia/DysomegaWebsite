@@ -3,9 +3,10 @@
    (data-game must match a key in the worker's CHANNELS setting) */
 (function () {
   'use strict';
-  var API = 'comments.dysomega.workers.dev';
+  var API = 'https://comments.dysomega.workers.dev';
   var DISCORD_INVITE = 'https://discord.gg/CXse5P7Wj';
 
+  API = API.replace(/\/+$/, ''); if (API && !/^https?:\/\//.test(API)) API = 'https://' + API; // tolerate a missing https://
   var me = document.currentScript;
   var game = (me && me.dataset.game) || location.pathname.split('/').pop().replace(/\.html?$/, '');
   if (window.__dysComments) return;
